@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --fur-surface: #faf8f4;
+    --fur-card: #ffffff;
+    --fur-ink: #1c1917;
+    --fur-muted: #78716c;
+    --fur-accent: #d97706;
+    --fur-accent-soft: #fef3c7;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family:
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+  }
+
+  body {
+    background-color: var(--fur-surface);
+    color: var(--fur-ink);
+  }
+}
+
+/* Custom subtle scrollbars for darkroom preview areas */
+.fur-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.fur-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fur-scroll::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.3);
+  border-radius: 999px;
+}
+
+.fur-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 113, 108, 0.5);
+}

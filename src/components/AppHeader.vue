@@ -1,0 +1,122 @@
+<script setup lang="ts">
+import { Camera, Globe, Home, ShieldCheck } from 'lucide-vue-next'
+import { useLocale } from '../i18n'
+
+export type AppView = 'home' | 'furselect'
+
+defineProps<{
+  activeView: AppView
+}>()
+
+const emit = defineEmits<{
+  navigate: [view: AppView]
+}>()
+
+const { t, toggleLocale, isZh } = useLocale()
+</script>
+
+<template>
+  <header class="sticky top-0 z-30 border-b border-stone-200/80 bg-[#faf8f4]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <button
+        type="button"
+        class="flex items-center gap-2.5 text-left group cursor-pointer"
+        @click="emit('navigate', 'home')"
+      >
+        <div
+          class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition overflow-hidden"
+        >
+          <svg viewBox="0 0 64 64" fill="none" class="w-9 h-9" aria-hidden="true">
+            <rect width="64" height="64" rx="16" fill="#F59E0B" />
+            <ellipse cx="20" cy="24" rx="5.2" ry="6.8" transform="rotate(-14 20 24)" fill="#FFFFFF" />
+            <ellipse cx="32" cy="18.5" rx="5.2" ry="7" fill="#FFFFFF" />
+            <ellipse cx="44" cy="24" rx="5.2" ry="6.8" transform="rotate(14 44 24)" fill="#FFFFFF" />
+            <ellipse cx="13.5" cy="36" rx="4.5" ry="6" transform="rotate(-30 13.5 36)" fill="#FFFFFF" />
+            <ellipse cx="50.5" cy="36" rx="4.5" ry="6" transform="rotate(30 50.5 36)" fill="#FFFFFF" />
+            <path
+              d="M32 30C23.5 30 18 37 18.5 44C19 49 23.5 51.5 28 50.5C30.4 50 31.2 49.5 32 49.5C32.8 49.5 33.6 50 36 50.5C40.5 51.5 45 49 45.5 44C46 37 40.5 30 32 30Z"
+              fill="#FFFFFF"
+            />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-base tracking-tight text-stone-900">FurKit</span>
+            <span class="hidden sm:inline text-xs font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
+              {{ t('毛毛工具箱', 'Furry Toolbox') }}
+            </span>
+          </div>
+          <p class="text-[11px] text-stone-500 hidden sm:block">
+            {{ t('免费 · 开源 · 浏览器本地优先', 'Free · Open Source · Local-First') }}
+          </p>
+        </div>
+      </button>
+
+      <!-- Navigation Pills -->
+      <nav class="flex items-center gap-1.5 bg-stone-200/60 p-1 rounded-xl">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+          :class="
+            activeView === 'home'
+              ? 'bg-white text-stone-900 shadow-xs'
+              : 'text-stone-600 hover:text-stone-900'
+          "
+          @click="emit('navigate', 'home')"
+        >
+          <Home class="w-3.5 h-3.5" />
+          {{ t('工具箱', 'Toolbox') }}
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+          :class="
+            activeView === 'furselect'
+              ? 'bg-amber-600 text-white shadow-xs'
+              : 'text-stone-700 hover:text-stone-900'
+          "
+          @click="emit('navigate', 'furselect')"
+        >
+          <Camera class="w-3.5 h-3.5" />
+          {{ t('毛选片 FurSelect', 'FurSelect') }}
+        </button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2">
+        <span
+          class="hidden md:inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full"
+        >
+          <ShieldCheck class="w-3.5 h-3.5" />
+          {{ t('零上传隐私安全', '100% Local') }}
+        </span>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
+          @click="toggleLocale"
+        >
+          <Globe class="w-3.5 h-3.5 text-stone-500" />
+          {{ isZh ? 'EN' : '中文' }}
+        </button>
+
+        <a
+          href="https://github.com/LingXi-fur/furkit"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition"
+          title="GitHub Repository"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5" aria-hidden="true">
+            <path
+              d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.07.78 2.16 0 1.56-.01 2.82-.01 3.2 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+            />
+          </svg>
+          <span class="hidden sm:inline">GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+</template>
