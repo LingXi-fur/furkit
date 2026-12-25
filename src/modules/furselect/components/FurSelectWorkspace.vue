@@ -110,7 +110,7 @@ function goToStep(stepId: WorkspaceStep) {
       <div>
         <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-100/90 px-2.5 py-1 rounded-full mb-2">
           <Camera class="w-3.5 h-3.5" />
-          FurSelect v0.2 · {{ t('兽聚毛摄分组 · 捞毛 · Lightroom 返图工作台', 'Fursuit Grouping · Finder · Lightroom Delivery') }}
+          FurSelect v0.3 · {{ t('视觉自动分毛 · 捞毛拼图 · Lightroom 返图工作台', 'Visual Auto-Grouping · Finder · Lightroom Delivery') }}
         </div>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900">
           {{ t('毛选片 · 几百张混拍到精准捞毛返图', 'FurSelect · From Mixed Con Shoot to Delivery') }}

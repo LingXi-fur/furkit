@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import {
   ArrowRight,
   Check,
-  Clock,
   Download,
   FolderOpen,
   History,
@@ -11,12 +10,14 @@ import {
   Layers,
   Loader2,
   Plus,
+  Search,
   ShieldCheck,
   Sparkles,
   Tag,
   Trash2,
   Upload,
   Users,
+  Wand2,
   ZoomIn,
 } from 'lucide-vue-next'
 import {
@@ -25,6 +26,7 @@ import {
   type FurSelectStore,
 } from '../composables/useFurSelect'
 import { getInclusiveIdRange } from '../core/grouping'
+import AutoGroupModal from './AutoGroupModal.vue'
 import type { PhotoItem } from '../types'
 import { useLocale } from '../../../i18n'
 
@@ -49,7 +51,8 @@ const batchPickedIds = ref<Set<string>>(new Set())
 const lastClickedId = ref<string | null>(null)
 const assignMode = ref<'replace' | 'add'>('replace')
 const newGroupName = ref('')
-const clusterGapMinutes = ref(3)
+const showAutoGroupModal = ref(false)
+const isFindingSimilar = ref(false)
 const feedbackNotice = ref('')
 
 const visiblePhotos = computed(() => props.store.scopedPhotos.value)
@@ -150,18 +153,32 @@ function handleCreateGroupAndAssign() {
   newGroupName.value = ''
 }
 
-function handleAutoCluster() {
-  const ungroupedOnly = props.store.ungroupedCount.value > 0
-  const count = props.store.autoClusterPhotos(clusterGapMinutes.value, ungroupedOnly)
-  if (count > 0) {
-    showNotice(
-      t(
-        `已按拍摄间隔 > ${clusterGapMinutes.value} 分钟自动拆分出 ${count} 个毛毛分组！可进入第 2 步统一捞毛或合并同名毛毛。`,
-        `Auto-clustered into ${count} fursuiter group(s) using ${clusterGapMinutes.value}m gap!`,
-      ),
-    )
-  } else {
-    showNotice(t('当前没有需要预分组的照片', 'No ungrouped photos to cluster'))
+async function handleFindSimilarForPhoto(photo: PhotoItem) {
+  isFindingSimilar.value = true
+  try {
+    const matches = await props.store.findSimilarToPhoto(photo.id, 0.65)
+    const next = new Set<string>([photo.id, ...matches.map((m) => m.photoId)])
+    batchPickedIds.value = next
+    if (props.store.activeGroupId.value !== 'all') {
+      props.store.setActiveGroup('all')
+    }
+    if (matches.length > 0) {
+      showNotice(
+        t(
+          `已跨全展找到 ${matches.length} 张同只毛毛的相似照片（共框选 ${next.size} 张），可直接点上方分组名一键归入！`,
+          `Found ${matches.length} visually matching shot(s) of the same fursuiter (${next.size} picked)!`,
+        ),
+      )
+    } else {
+      showNotice(
+        t(
+          '全展暂未找到其他高度相似照片（仅框选了当前这一张），也可以点击「视觉自动按毛毛分组」调低精细度试试。',
+          'No other close visual matches found across the shoot.',
+        ),
+      )
+    }
+  } finally {
+    isFindingSimilar.value = false
   }
 }
 
@@ -429,27 +446,15 @@ function handleRestoreSavedSession() {
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Auto-cluster by shooting timestamp gap -->
-            <div class="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/70 px-2.5 py-1 text-xs">
-              <Clock class="w-3.5 h-3.5 text-amber-700" />
-              <select
-                v-model.number="clusterGapMinutes"
-                class="bg-transparent font-semibold text-amber-950 focus:outline-none cursor-pointer"
-              >
-                <option :value="1">1 {{ t('分钟', 'min') }}</option>
-                <option :value="2">2 {{ t('分钟', 'min') }}</option>
-                <option :value="3">3 {{ t('分钟', 'min') }}</option>
-                <option :value="5">5 {{ t('分钟', 'min') }}</option>
-                <option :value="10">10 {{ t('分钟', 'min') }}</option>
-              </select>
-              <button
-                type="button"
-                class="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition cursor-pointer"
-                @click="handleAutoCluster"
-              >
-                {{ t('按时间间隔自动预分组', 'Auto-Cluster') }}
-              </button>
-            </div>
+            <!-- Prominent Visual Auto-Group by Fursuiter CTA -->
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+              @click="showAutoGroupModal = true"
+            >
+              <Wand2 class="w-4 h-4" />
+              {{ t('✨ 按不同毛毛自动视觉分组', '✨ Auto-Group by Fursuit') }}
+            </button>
 
             <button
               type="button"
@@ -674,6 +679,19 @@ function handleRestoreSavedSession() {
               <Check class="w-3.5 h-3.5" />
             </span>
 
+            <!-- Find Similar Fursuit Button -->
+            <button
+              type="button"
+              :disabled="isFindingSimilar"
+              class="absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/95 hover:bg-amber-400 text-zinc-950 text-[10px] font-extrabold opacity-0 group-hover:opacity-100 transition cursor-pointer shadow"
+              :title="t('在全展照片中找出同一只毛毛的所有照片', 'Find all shots of this same fursuiter')"
+              @click.stop="handleFindSimilarForPhoto(photo)"
+            >
+              <Loader2 v-if="isFindingSimilar" class="w-3 h-3 animate-spin" />
+              <Search v-else class="w-3 h-3" />
+              {{ t('找同只毛', 'Similar') }}
+            </button>
+
             <!-- Zoom Button -->
             <button
               type="button"
@@ -718,5 +736,21 @@ function handleRestoreSavedSession() {
         </div>
       </div>
     </template>
+
+    <!-- Visual Auto-Group by Fursuit Modal -->
+    <AutoGroupModal
+      :open="showAutoGroupModal"
+      :store="store"
+      @close="showAutoGroupModal = false"
+      @applied="
+        (count) =>
+          showNotice(
+            t(
+              `视觉自动分组完成！已识别生成 ${count} 位毛毛分组，可直接进入第 2 步一键生成捞毛拼图。`,
+              `Auto-grouped into ${count} fursuiter group(s)!`,
+            ),
+          )
+      "
+    />
   </div>
 </template>

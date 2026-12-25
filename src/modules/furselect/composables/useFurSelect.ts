@@ -13,6 +13,12 @@ import {
   pickGroupColor,
   reconcileSnapshotWithPhotos,
 } from '../core/grouping'
+import {
+  extractFurVisualSignatureFromUrl,
+  findSimilarFursuitPhotos,
+  type FurVisualSignature,
+  type SimilarPhotoMatch,
+} from '../core/visualFurClusterer'
 import { extractRawPreviewBlob } from '../core/rawPreview'
 import { parseSelectionReply, type ParseReplyResult } from '../core/replyParser'
 import type { RenderedPage } from '../core/previewRenderer'
@@ -177,6 +183,8 @@ export function useFurSelect() {
   const isDemoMode = ref(false)
   const isImporting = ref(false)
   const rawExtractProgress = reactive({ done: 0, total: 0 })
+  const visualScanProgress = reactive({ scanning: false, done: 0, total: 0 })
+  const visualSignatureCache = new Map<string, FurVisualSignature>()
 
   const savedDirectory = ref<SavedFursuiterProfile[]>(
     readJsonStorage<SavedFursuiterProfile[]>(DIRECTORY_STORAGE_KEY, []),
@@ -525,6 +533,93 @@ export function useFurSelect() {
       assignPhotosToGroup(cluster.photoIds, group.id, 'replace')
     }
     return clusters.length
+  }
+
+  /**
+   * Extract & cache lightweight 96x96 local visual signatures for target photos,
+   * yielding to the event loop every few frames to keep CPU/UI smooth even on 300+ shots.
+   */
+  async function ensureVisualSignatures(targetPhotos: PhotoItem[]): Promise<FurVisualSignature[]> {
+    const sharedCanvas = document.createElement('canvas')
+    const missing = targetPhotos.filter(
+      (p) => !visualSignatureCache.has(p.id) && Boolean(p.previewUrl || p.demoUrl),
+    )
+
+    if (missing.length > 0) {
+      visualScanProgress.scanning = true
+      visualScanProgress.done = 0
+      visualScanProgress.total = missing.length
+
+      try {
+        for (let i = 0; i < missing.length; i++) {
+          const photo = missing[i]
+          const src = photo.previewUrl || photo.demoUrl
+          if (src) {
+            try {
+              const sig = await extractFurVisualSignatureFromUrl(
+                src,
+                { photoId: photo.id, lastModified: photo.lastModified },
+                sharedCanvas,
+              )
+              visualSignatureCache.set(photo.id, sig)
+            } catch {
+              // Skip unreadable image cleanly
+            }
+          }
+          visualScanProgress.done = i + 1
+          // Yield periodically so Mac UI stays responsive
+          if ((i + 1) % 4 === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 0))
+          }
+        }
+      } finally {
+        visualScanProgress.scanning = false
+      }
+    }
+
+    return targetPhotos
+      .map((p) => visualSignatureCache.get(p.id))
+      .filter((s): s is FurVisualSignature => Boolean(s))
+  }
+
+  /**
+   * Apply confirmed visual fursuit clusters into FurSelect groups.
+   */
+  function applyVisualClusters(
+    clusters: Array<{ name: string; photoIds: string[]; swatches?: string[] }>,
+    replaceAllExisting: boolean,
+  ): number {
+    if (clusters.length === 0) return 0
+    if (replaceAllExisting) {
+      groups.value = []
+      for (const p of photos.value) p.groupIds = []
+      activeGroupId.value = 'all'
+    }
+
+    let created = 0
+    for (const cluster of clusters) {
+      if (cluster.photoIds.length === 0) continue
+      const group = createGroup({
+        name: cluster.name.trim() || `毛毛 #${groups.value.length + 1}`,
+        status: 'finding',
+        coverPhotoId: cluster.photoIds[0],
+        notes: cluster.swatches?.length ? '' : '',
+      })
+      assignPhotosToGroup(cluster.photoIds, group.id, 'replace')
+      created++
+    }
+    return created
+  }
+
+  /**
+   * Find all visually similar photos matching a target fursuiter shot across the entire shoot.
+   */
+  async function findSimilarToPhoto(
+    photoId: string,
+    minSimilarity = 0.65,
+  ): Promise<SimilarPhotoMatch[]> {
+    const sigs = await ensureVisualSignatures(photos.value)
+    return findSimilarFursuitPhotos(photoId, sigs, minSimilarity)
   }
 
   // --- Local Fursuiter Directory (毛毛社媒通讯录) ---
@@ -934,6 +1029,7 @@ export function useFurSelect() {
   function clearAll() {
     revokePreviewUrls(photos.value)
     revokeRenderedPages()
+    visualSignatureCache.clear()
     photos.value = []
     groups.value = []
     activeGroupId.value = 'all'
@@ -971,6 +1067,7 @@ export function useFurSelect() {
     isDemoMode,
     isImporting,
     rawExtractProgress,
+    visualScanProgress,
     stats,
     ignoredFileNames,
     sortMode,
@@ -997,6 +1094,9 @@ export function useFurSelect() {
     clearPhotoGroups,
     setGroupCoverPhoto,
     autoClusterPhotos,
+    ensureVisualSignatures,
+    applyVisualClusters,
+    findSimilarToPhoto,
     saveGroupToDirectory,
     applyProfileToGroup,
     removeProfileFromDirectory,

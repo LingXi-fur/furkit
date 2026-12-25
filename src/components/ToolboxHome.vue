@@ -153,14 +153,14 @@ const upcomingTools = [
                 🐾 {{ t('已上线 · 毛选片 FurSelect', 'Live Now · FurSelect') }}
               </span>
               <span class="text-[11px] font-mono text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">
-                v0.2
+                v0.3
               </span>
             </div>
 
             <ul class="space-y-2.5 text-xs sm:text-sm text-zinc-300">
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('几百张混拍极速按毛毛分组：时间间隔自动预分组、Shift 连选、大图 1~9 快捷键与合照多标', 'Group hundreds of mixed con shots by fursuiter with auto time-clustering, Shift-click & 1-9 keys') }}</span>
+                <span>{{ t('✨ 本地视觉识别按不同毛毛自动分组：自动分析毛头/身躯配色与纹理，拖动精细度滑块毫秒级预览，支持跨时段「找同只毛」', '✨ Local visual auto-grouping by fursuit: head/body fur color & pattern clustering, instant sensitivity slider & Find Similar Fursuit') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
