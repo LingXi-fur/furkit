@@ -1,5 +1,5 @@
 import JSZip from 'jszip'
-import type { PhotoItem } from '../types'
+import type { FursuiterGroup, PhotoItem } from '../types'
 
 export type ExportScope = 'all' | 'raw-only' | 'jpg-only'
 
@@ -275,4 +275,115 @@ export async function zipSelectedOriginals(
     onProgress?.(i + 1, files.length)
   }
   return zip.generateAsync({ type: 'blob' })
+}
+
+function sanitizeFolderSegment(name: string): string {
+  const cleaned = name.trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/^\.+/, '')
+  return cleaned || '未命名毛毛'
+}
+
+/**
+ * Generate a macOS / Linux script that copies photos organized into per-fursuiter subfolders!
+ * E.g. FurSelect_按毛毛分组/极地白狐/DSC_8012.NEF
+ */
+export function generateGroupedPosixCopyScript(
+  photos: PhotoItem[],
+  groups: FursuiterGroup[],
+  options: ScriptExportOptions & { onlySelected?: boolean },
+): string {
+  const rootFolder = sanitizeFolderSegment(options.targetFolderName || 'FurSelect_按毛毛分组')
+  const lines: string[] = [
+    '#!/usr/bin/env bash',
+    '# FurKit · 毛选片 FurSelect 按毛毛分文件夹挑片脚本 (macOS / Linux)',
+    '# 使用方法：在包含原片的文件夹中运行本脚本（只复制不删除，安全无损）',
+    'set -euo pipefail',
+    `ROOT_DIR='${escapePosixSingleQuote(rootFolder)}'`,
+    'mkdir -p "$ROOT_DIR"',
+    'COPIED=0',
+    '',
+    'copy_to_sub() {',
+    '  local sub="$1"',
+    '  local name="$2"',
+    '  mkdir -p "$ROOT_DIR/$sub"',
+    '  while IFS= read -r -d "" file; do',
+    '    cp -n "$file" "$ROOT_DIR/$sub/"',
+    '    COPIED=$((COPIED + 1))',
+    '  done < <(find . -path "./$ROOT_DIR" -prune -o -type f -iname "$name" -print0)',
+    '}',
+    '',
+  ]
+
+  for (const group of groups) {
+    const groupPhotos = photos.filter(
+      (p) => p.groupIds.includes(group.id) && (!options.onlySelected || p.selected),
+    )
+    if (groupPhotos.length === 0) continue
+    const sub = sanitizeFolderSegment(group.name)
+    const targets = collectTargetFilenames(groupPhotos, options)
+    lines.push(`# === ${group.name} (${groupPhotos.length} 张) ===`)
+    for (const name of targets) {
+      lines.push(`copy_to_sub '${escapePosixSingleQuote(sub)}' '${escapePosixSingleQuote(name)}'`)
+    }
+    lines.push('')
+  }
+
+  lines.push('echo "✅ 按毛毛分目录挑片完成！已输出至 $ROOT_DIR（共复制 $COPIED 个文件）"')
+  return lines.join('\n')
+}
+
+/**
+ * Generate a Windows PowerShell script that copies photos organized into per-fursuiter subfolders.
+ */
+export function generateGroupedPowerShellCopyScript(
+  photos: PhotoItem[],
+  groups: FursuiterGroup[],
+  options: ScriptExportOptions & { onlySelected?: boolean },
+): string {
+  const rootFolder = sanitizeFolderSegment(options.targetFolderName || 'FurSelect_按毛毛分组')
+  const entries: string[] = []
+
+  for (const group of groups) {
+    const groupPhotos = photos.filter(
+      (p) => p.groupIds.includes(group.id) && (!options.onlySelected || p.selected),
+    )
+    if (groupPhotos.length === 0) continue
+    const sub = sanitizeFolderSegment(group.name)
+    const targets = collectTargetFilenames(groupPhotos, options)
+    for (const name of targets) {
+      entries.push(
+        `  @{ Sub = '${escapePowerShellSingleQuote(sub)}'; Name = '${escapePowerShellSingleQuote(name)}' }`,
+      )
+    }
+  }
+
+  return [
+    '# FurKit · 毛选片 FurSelect 按毛毛分文件夹挑片脚本 (Windows PowerShell)',
+    `$RootDir = Join-Path (Get-Location) '${escapePowerShellSingleQuote(rootFolder)}'`,
+    'New-Item -ItemType Directory -Force -Path $RootDir | Out-Null',
+    '',
+    '$Lookup = @{}',
+    'Get-ChildItem -File -Recurse | Where-Object { $_.FullName -notlike "$RootDir*" } | ForEach-Object {',
+    '  $k = $_.Name.ToLowerInvariant()',
+    '  if (-not $Lookup.ContainsKey($k)) { $Lookup[$k] = @() }',
+    '  $Lookup[$k] += $_',
+    '}',
+    '',
+    '$Plan = @(',
+    entries.join(',\n'),
+    ')',
+    '',
+    '$Copied = 0',
+    'foreach ($Item in $Plan) {',
+    '  $Dest = Join-Path $RootDir $Item.Sub',
+    '  New-Item -ItemType Directory -Force -Path $Dest | Out-Null',
+    '  $Key = $Item.Name.ToLowerInvariant()',
+    '  if ($Lookup.ContainsKey($Key)) {',
+    '    foreach ($File in $Lookup[$Key]) {',
+    '      Copy-Item -LiteralPath $File.FullName -Destination $Dest -Force',
+    '      $Copied++',
+    '    }',
+    '  }',
+    '}',
+    'Write-Host "✅ 按毛毛分目录挑片完成！已输出至 $RootDir（共复制 $Copied 个文件）" -ForegroundColor Green',
+  ].join('\n')
 }

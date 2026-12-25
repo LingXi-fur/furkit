@@ -5,23 +5,38 @@ import {
   pairPhotoFiles,
   resortAndRenumberPhotos,
 } from '../core/filePairing'
+import {
+  autoClusterByTimeGap,
+  buildSessionSnapshot,
+  getScopedPhotos,
+  parseSessionSnapshot,
+  pickGroupColor,
+  reconcileSnapshotWithPhotos,
+} from '../core/grouping'
 import { extractRawPreviewBlob } from '../core/rawPreview'
 import { parseSelectionReply, type ParseReplyResult } from '../core/replyParser'
 import type { RenderedPage } from '../core/previewRenderer'
-import { DEMO_PHOTOS } from '../demoData'
+import { createDemoGroups, DEMO_PHOTOS } from '../demoData'
 import type {
   ContactSheetOptions,
   CreditInfo,
   CreditTemplateId,
   FileEntryLike,
+  FindPosterOptions,
+  FurSelectSessionSnapshot,
+  FursuiterGroup,
+  FursuiterStatus,
   NumberingOptions,
   PairingStats,
   PhotoItem,
+  SavedFursuiterProfile,
   SinglePreviewOptions,
   SortMode,
 } from '../types'
 
 const PREFS_STORAGE_KEY = 'furkit:furselect:prefs:v1'
+const DIRECTORY_STORAGE_KEY = 'furkit:furselect:directory:v1'
+const SESSION_STORAGE_KEY = 'furkit:furselect:session:v2'
 
 interface SavedPrefs {
   photographer: string
@@ -30,27 +45,27 @@ interface SavedPrefs {
   creditTemplate: CreditTemplateId
 }
 
-function loadSavedPrefs(): Partial<SavedPrefs> {
-  if (typeof window === 'undefined') return {}
+function readJsonStorage<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback
   try {
-    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as Partial<SavedPrefs>) : {}
+    const raw = window.localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : fallback
   } catch {
-    return {}
+    return fallback
   }
 }
 
-function savePrefs(prefs: SavedPrefs) {
+function writeJsonStorage(key: string, value: unknown): void {
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    window.localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    // Ignore storage quota errors
+    // Ignore quota errors
   }
 }
 
 /**
- * Recursively collect File entries from DataTransferItemList (handles dragged folders with >100 files!).
+ * Recursively collect File entries from DataTransferItemList (handles dragged folders with >100 files).
  */
 export async function collectDroppedEntries(
   dataTransfer: DataTransfer,
@@ -120,7 +135,6 @@ export async function collectDroppedEntries(
     return results
   }
 
-  // Fallback for browsers without webkitGetAsEntry
   const files = Array.from(dataTransfer.files ?? [])
   return files.map((file) => ({
     name: file.name,
@@ -143,16 +157,33 @@ export function fileListToEntries(fileList: FileList | File[]): FileEntryLike[] 
   }))
 }
 
-const savedPrefs = loadSavedPrefs()
+function makeUid(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+const savedPrefs = readJsonStorage<Partial<SavedPrefs>>(PREFS_STORAGE_KEY, {})
 
 export type WorkspaceStep = 1 | 2 | 3 | 4
 
 export function useFurSelect() {
   const activeStep = ref<WorkspaceStep>(1)
   const photos = ref<PhotoItem[]>([])
+  const groups = ref<FursuiterGroup[]>([])
+  /** Active fursuiter filter across steps: 'all' | 'ungrouped' | group.id */
+  const activeGroupId = ref<string>('all')
+  /** When viewing a single group, renumber 01..N locally for that fursuiter */
+  const useGroupLocalNumbering = ref<boolean>(true)
+
   const isDemoMode = ref(false)
   const isImporting = ref(false)
   const rawExtractProgress = reactive({ done: 0, total: 0 })
+
+  const savedDirectory = ref<SavedFursuiterProfile[]>(
+    readJsonStorage<SavedFursuiterProfile[]>(DIRECTORY_STORAGE_KEY, []),
+  )
+  const savedSession = ref<FurSelectSessionSnapshot | null>(
+    readJsonStorage<FurSelectSessionSnapshot | null>(SESSION_STORAGE_KEY, null),
+  )
 
   const stats = ref<PairingStats>({
     totalPhotos: 0,
@@ -200,6 +231,20 @@ export function useFurSelect() {
     jpegQuality: 0.85,
   })
 
+  const findPosterOptions = reactive<FindPosterOptions>({
+    title: savedPrefs.eventName ? `🐾 ${savedPrefs.eventName} · 返图捞毛寻人` : '🐾 兽聚返图捞毛寻人',
+    subtitle: '认识图里毛毛欢迎评论区艾特，或带编号私信领取无水印高清返图！',
+    photographerHandle: savedPrefs.photographer || '',
+    contactHint: '评论区艾特 / 带编号私信领图',
+    columns: 2,
+    theme: 'darkroom',
+    badgeStyle: 'letters',
+    watermarkText: savedPrefs.watermarkText || '返图寻人预览',
+    showPhotoCount: true,
+    showNotes: true,
+    jpegQuality: 0.9,
+  })
+
   const renderedPages = ref<RenderedPage[]>([])
   const replyInput = ref('')
   const lastParseResult = ref<ParseReplyResult | null>(null)
@@ -218,7 +263,7 @@ export function useFurSelect() {
     extraNote: '返图可自由发动态，欢迎艾特我～',
   })
 
-  // Persist reusable photographer defaults automatically
+  // Persist reusable photographer defaults
   watch(
     () => [
       creditInfo.photographer,
@@ -227,18 +272,82 @@ export function useFurSelect() {
       creditTemplate.value,
     ],
     () => {
-      savePrefs({
+      writeJsonStorage(PREFS_STORAGE_KEY, {
         photographer: creditInfo.photographer,
         watermarkText: contactOptions.watermarkText,
         eventName: creditInfo.eventName,
         creditTemplate: creditTemplate.value,
       })
+      if (creditInfo.photographer && !findPosterOptions.photographerHandle) {
+        findPosterOptions.photographerHandle = creditInfo.photographer
+      }
     },
   )
 
+  // Persist local Fursuiter Directory
+  watch(
+    savedDirectory,
+    (list) => {
+      writeJsonStorage(DIRECTORY_STORAGE_KEY, list)
+    },
+    { deep: true },
+  )
+
+  // Auto-save real (non-demo) session snapshot so closing the browser never loses grouping/numbering
+  function persistCurrentSession() {
+    if (isDemoMode.value || photos.value.length === 0) return
+    const snapshot = buildSessionSnapshot({
+      eventName: creditInfo.eventName,
+      photographer: creditInfo.photographer,
+      sortMode: sortMode.value,
+      numbering: { ...numbering },
+      groups: groups.value,
+      photos: photos.value,
+    })
+    savedSession.value = snapshot
+    writeJsonStorage(SESSION_STORAGE_KEY, snapshot)
+  }
+
+  watch(
+    () => [groups.value, photos.value.map((p) => `${p.id}:${p.groupIds.join(',')}:${p.selected}`)],
+    () => {
+      persistCurrentSession()
+    },
+    { deep: true },
+  )
+
+  const activeGroup = computed<FursuiterGroup | null>(() => {
+    if (activeGroupId.value === 'all' || activeGroupId.value === 'ungrouped') return null
+    return groups.value.find((g) => g.id === activeGroupId.value) ?? null
+  })
+
+  /** Scoped photo view respecting activeGroupId (and group-local 01..N numbering when on a single fursuiter) */
+  const scopedPhotos = computed<PhotoItem[]>(() =>
+    getScopedPhotos(photos.value, activeGroupId.value, numbering, useGroupLocalNumbering.value),
+  )
+
   const selectedPhotos = computed(() => photos.value.filter((p) => p.selected))
+  const scopedSelectedPhotos = computed(() => scopedPhotos.value.filter((p) => p.selected))
   const selectedCount = computed(() => selectedPhotos.value.length)
+  const scopedSelectedCount = computed(() => scopedSelectedPhotos.value.length)
   const hasPhotos = computed(() => photos.value.length > 0)
+
+  const ungroupedCount = computed(
+    () => photos.value.filter((p) => p.groupIds.length === 0).length,
+  )
+
+  const unfoundGroups = computed(() => groups.value.filter((g) => g.status === 'finding'))
+
+  const groupPhotoCounts = computed<Record<string, number>>(() => {
+    const map: Record<string, number> = {}
+    for (const g of groups.value) map[g.id] = 0
+    for (const p of photos.value) {
+      for (const gid of p.groupIds) {
+        if (map[gid] !== undefined) map[gid]++
+      }
+    }
+    return map
+  })
 
   const availableRawFormats = computed(() => {
     const set = new Set<string>()
@@ -266,9 +375,271 @@ export function useFurSelect() {
   }
 
   /**
-   * Generate preview URLs for newly imported photos using a bounded concurrency queue
-   * so 300+ photos (including RAW-only .NEF/.ARW/.CR3/.RAF) stay fast and smooth.
+   * Switch active fursuiter scope and automatically sync group-specific reply text & credit info.
    */
+  function setActiveGroup(groupId: string) {
+    // Save current reply text back to previous group if applicable
+    if (activeGroup.value) {
+      activeGroup.value.replyInput = replyInput.value
+    }
+
+    activeGroupId.value = groupId
+    revokeRenderedPages()
+    lastParseResult.value = null
+
+    const nextGroup = groups.value.find((g) => g.id === groupId)
+    if (nextGroup) {
+      replyInput.value = nextGroup.replyInput || ''
+      syncCreditInfoFromGroup(nextGroup)
+      if (creditInfo.eventName) {
+        contactOptions.title = `${creditInfo.eventName} · ${nextGroup.name} 选片表`
+      } else {
+        contactOptions.title = `${nextGroup.name} · 选片预览`
+      }
+    }
+  }
+
+  function syncCreditInfoFromGroup(group: FursuiterGroup) {
+    const primaryContact = group.contacts[0]?.handle?.trim()
+    creditInfo.fursuiter = primaryContact || group.name
+    creditInfo.characterName = group.characterName
+    creditInfo.maker = group.maker
+  }
+
+  function createGroup(initial: Partial<FursuiterGroup> = {}): FursuiterGroup {
+    const nextIdx = groups.value.length
+    const group: FursuiterGroup = {
+      id: initial.id || makeUid('fur'),
+      name: initial.name?.trim() || `毛毛 #${nextIdx + 1}`,
+      characterName: initial.characterName ?? '',
+      maker: initial.maker ?? '',
+      color: initial.color || pickGroupColor(nextIdx),
+      status: initial.status ?? 'finding',
+      contacts: initial.contacts ? initial.contacts.map((c) => ({ ...c })) : [],
+      coverPhotoId: initial.coverPhotoId,
+      replyInput: initial.replyInput ?? '',
+      notes: initial.notes ?? '',
+    }
+    groups.value.push(group)
+    return group
+  }
+
+  function updateGroup(groupId: string, patch: Partial<FursuiterGroup>) {
+    const target = groups.value.find((g) => g.id === groupId)
+    if (!target) return
+    Object.assign(target, patch)
+    if (activeGroupId.value === groupId) {
+      syncCreditInfoFromGroup(target)
+    }
+  }
+
+  function setGroupStatus(groupId: string, status: FursuiterStatus) {
+    updateGroup(groupId, { status })
+  }
+
+  function deleteGroup(groupId: string) {
+    groups.value = groups.value.filter((g) => g.id !== groupId)
+    for (const p of photos.value) {
+      if (p.groupIds.includes(groupId)) {
+        p.groupIds = p.groupIds.filter((id) => id !== groupId)
+      }
+    }
+    if (activeGroupId.value === groupId) {
+      activeGroupId.value = 'all'
+    }
+  }
+
+  function mergeGroupInto(sourceId: string, targetId: string) {
+    if (sourceId === targetId) return
+    const target = groups.value.find((g) => g.id === targetId)
+    if (!target) return
+    for (const p of photos.value) {
+      if (p.groupIds.includes(sourceId)) {
+        const next = p.groupIds.filter((id) => id !== sourceId)
+        if (!next.includes(targetId)) next.push(targetId)
+        p.groupIds = next
+      }
+    }
+    deleteGroup(sourceId)
+  }
+
+  function assignPhotosToGroup(
+    photoIds: string[],
+    groupId: string,
+    mode: 'replace' | 'add' | 'remove' = 'replace',
+  ) {
+    const idSet = new Set(photoIds)
+    for (const p of photos.value) {
+      if (!idSet.has(p.id)) continue
+      if (mode === 'replace') {
+        p.groupIds = [groupId]
+      } else if (mode === 'add') {
+        if (!p.groupIds.includes(groupId)) {
+          p.groupIds = [...p.groupIds, groupId]
+        }
+      } else if (mode === 'remove') {
+        p.groupIds = p.groupIds.filter((id) => id !== groupId)
+      }
+    }
+  }
+
+  function clearPhotoGroups(photoIds: string[]) {
+    const idSet = new Set(photoIds)
+    for (const p of photos.value) {
+      if (idSet.has(p.id)) {
+        p.groupIds = []
+      }
+    }
+  }
+
+  function setGroupCoverPhoto(groupId: string, photoId: string) {
+    const target = groups.value.find((g) => g.id === groupId)
+    if (target) {
+      target.coverPhotoId = photoId
+    }
+  }
+
+  /**
+   * Auto-cluster ungrouped photos (or all photos) by shooting timestamp gap (e.g. >3 min -> new fursuiter).
+   */
+  function autoClusterPhotos(gapMinutes = 3, onlyUngrouped = true): number {
+    const pool = onlyUngrouped
+      ? photos.value.filter((p) => p.groupIds.length === 0)
+      : photos.value
+
+    if (pool.length === 0) return 0
+
+    if (!onlyUngrouped) {
+      groups.value = []
+      for (const p of photos.value) p.groupIds = []
+      activeGroupId.value = 'all'
+    }
+
+    const clusters = autoClusterByTimeGap(pool, gapMinutes)
+    for (const cluster of clusters) {
+      const group = createGroup({
+        name: `待认领毛毛 #${groups.value.length + 1}`,
+        status: 'finding',
+        coverPhotoId: cluster.photoIds[0],
+      })
+      assignPhotosToGroup(cluster.photoIds, group.id, 'replace')
+    }
+    return clusters.length
+  }
+
+  // --- Local Fursuiter Directory (毛毛社媒通讯录) ---
+  function saveGroupToDirectory(group: FursuiterGroup) {
+    const keyName = group.name.trim().toLowerCase()
+    const existing = savedDirectory.value.find(
+      (p) =>
+        p.name.trim().toLowerCase() === keyName ||
+        (group.characterName &&
+          p.characterName.trim().toLowerCase() === group.characterName.trim().toLowerCase()),
+    )
+
+    const payload: SavedFursuiterProfile = {
+      id: existing?.id || makeUid('prof'),
+      name: group.name.trim(),
+      characterName: group.characterName.trim(),
+      maker: group.maker.trim(),
+      contacts: group.contacts.map((c) => ({ ...c })),
+      notes: group.notes.trim(),
+      updatedAt: Date.now(),
+    }
+
+    if (existing) {
+      Object.assign(existing, payload)
+    } else {
+      savedDirectory.value.unshift(payload)
+    }
+  }
+
+  function applyProfileToGroup(profileId: string, groupId: string) {
+    const profile = savedDirectory.value.find((p) => p.id === profileId)
+    if (!profile) return
+    updateGroup(groupId, {
+      name: profile.name,
+      characterName: profile.characterName,
+      maker: profile.maker,
+      contacts: profile.contacts.map((c) => ({ ...c })),
+      notes: profile.notes || undefined,
+      status: profile.contacts.length > 0 ? 'selecting' : 'finding',
+    })
+  }
+
+  function removeProfileFromDirectory(profileId: string) {
+    savedDirectory.value = savedDirectory.value.filter((p) => p.id !== profileId)
+  }
+
+  // --- Session Snapshot Export / Import / Restore ---
+  function exportSessionJson(): string {
+    const snapshot = buildSessionSnapshot({
+      eventName: creditInfo.eventName,
+      photographer: creditInfo.photographer,
+      sortMode: sortMode.value,
+      numbering: { ...numbering },
+      groups: groups.value,
+      photos: photos.value,
+    })
+    return JSON.stringify(snapshot, null, 2)
+  }
+
+  function restoreFromSnapshot(snapshot: FurSelectSessionSnapshot): { matchedLivePhotos: number } {
+    isDemoMode.value = false
+    if (snapshot.eventName) creditInfo.eventName = snapshot.eventName
+    if (snapshot.photographer) creditInfo.photographer = snapshot.photographer
+    sortMode.value = snapshot.sortMode
+    Object.assign(numbering, snapshot.numbering)
+    groups.value = snapshot.groups.map((g) => ({
+      ...g,
+      contacts: g.contacts.map((c) => ({ ...c })),
+    }))
+
+    if (photos.value.length > 0) {
+      const { matchedCount, updatedPhotos } = reconcileSnapshotWithPhotos(photos.value, snapshot)
+      photos.value = updatedPhotos
+      return { matchedLivePhotos: matchedCount }
+    }
+
+    // Restore metadata-only photo list so user can paste replies & export LR filters without re-dragging files!
+    photos.value = snapshot.photos.map((sp, idx) => ({
+      id: `restored::${sp.directory}::${sp.stem}::${idx}`,
+      index: sp.index,
+      code: sp.code,
+      stem: sp.stem,
+      directory: sp.directory,
+      jpgName: sp.jpgName,
+      rawFiles: [],
+      rawNames: [...sp.rawNames],
+      rawRelativePaths: [...sp.rawNames],
+      rawFormats: [...sp.rawFormats],
+      sidecarFiles: [],
+      sidecarNames: [],
+      pairedAcrossFolders: false,
+      lastModified: sp.lastModified,
+      previewSource: 'none',
+      previewStatus: 'idle',
+      groupIds: [...sp.groupIds],
+      selected: sp.selected,
+    }))
+    stats.value = {
+      totalPhotos: photos.value.length,
+      pairedJpgAndRaw: photos.value.filter((p) => p.jpgName && p.rawNames.length > 0).length,
+      jpgOnly: photos.value.filter((p) => p.jpgName && p.rawNames.length === 0).length,
+      rawOnly: photos.value.filter((p) => !p.jpgName && p.rawNames.length > 0).length,
+      withSidecars: 0,
+      pairedAcrossFolders: 0,
+      ignoredFiles: 0,
+    }
+    return { matchedLivePhotos: 0 }
+  }
+
+  function importSessionJson(rawJson: string): { matchedLivePhotos: number; groupCount: number } {
+    const snapshot = parseSessionSnapshot(rawJson)
+    const res = restoreFromSnapshot(snapshot)
+    return { ...res, groupCount: snapshot.groups.length }
+  }
+
   async function hydratePreviews(items: PhotoItem[]) {
     const rawTasks: PhotoItem[] = []
 
@@ -322,13 +693,25 @@ export function useFurSelect() {
     if (entries.length === 0) return
     isImporting.value = true
     try {
+      // Preserve any existing group assignments / selections by stem when re-importing or appending
+      const previousSnapshot =
+        !isDemoMode.value && (groups.value.length > 0 || photos.value.length > 0)
+          ? buildSessionSnapshot({
+              eventName: creditInfo.eventName,
+              photographer: creditInfo.photographer,
+              sortMode: sortMode.value,
+              numbering: { ...numbering },
+              groups: groups.value,
+              photos: photos.value,
+            })
+          : null
+
       if (mode === 'replace') {
         revokePreviewUrls(photos.value)
         revokeRenderedPages()
         isDemoMode.value = false
       }
 
-      // If appending onto real photos, combine raw FileEntryLike records so pairing works across batches
       let combinedEntries = entries
       if (mode === 'append' && !isDemoMode.value && photos.value.length > 0) {
         const existingEntries: FileEntryLike[] = []
@@ -368,6 +751,8 @@ export function useFurSelect() {
         revokePreviewUrls(photos.value)
         revokeRenderedPages()
         isDemoMode.value = false
+        groups.value = []
+        activeGroupId.value = 'all'
       }
 
       const result = pairPhotoFiles(combinedEntries, {
@@ -380,7 +765,13 @@ export function useFurSelect() {
       })
 
       numbering.minDigits = computeRecommendedDigits(result.items.length + numbering.startAt - 1)
-      photos.value = result.items
+
+      let nextItems = result.items
+      if (previousSnapshot) {
+        nextItems = reconcileSnapshotWithPhotos(result.items, previousSnapshot).updatedPhotos
+      }
+
+      photos.value = nextItems
       stats.value = result.stats
       ignoredFileNames.value = result.ignoredFileNames
       lastParseResult.value = null
@@ -391,10 +782,6 @@ export function useFurSelect() {
     }
   }
 
-  /**
-   * Load built-in original AI-generated demo fursuit convention photos so anyone can test
-   * the entire workflow (contact sheet -> reply parse -> NEF pairing -> credits) immediately.
-   */
   async function loadDemoPhotos() {
     revokePreviewUrls(photos.value)
     revokeRenderedPages()
@@ -402,11 +789,13 @@ export function useFurSelect() {
     numbering.prefix = ''
     numbering.minDigits = 2
     numbering.startAt = 1
+    activeGroupId.value = 'all'
 
+    const demoGroups = createDemoGroups()
     const loadedItems: PhotoItem[] = []
+
     for (let i = 0; i < DEMO_PHOTOS.length; i++) {
       const demo = DEMO_PHOTOS[i]
-      // Check if demo image is available
       let demoFile: File | undefined
       try {
         const resp = await fetch(demo.url)
@@ -442,11 +831,13 @@ export function useFurSelect() {
         demoUrl: demo.url,
         previewSource: 'demo',
         previewStatus: 'ready',
+        groupIds: [demo.demoGroupId],
         selected: false,
       })
     }
 
     photos.value = loadedItems
+    groups.value = demoGroups
     stats.value = {
       totalPhotos: loadedItems.length,
       pairedJpgAndRaw: loadedItems.length,
@@ -459,6 +850,8 @@ export function useFurSelect() {
     ignoredFileNames.value = []
     contactOptions.title = '极兽聚 2026 · 演示选片表'
     contactOptions.subtitle = '示例 JPG + NEF 同名配对'
+    findPosterOptions.title = '🐾 极兽聚 2026 · 返图捞毛寻人'
+    if (!findPosterOptions.photographerHandle) findPosterOptions.photographerHandle = '@星野毛摄'
     if (!creditInfo.fursuiter) creditInfo.fursuiter = '@白茶狐'
     if (!creditInfo.characterName) creditInfo.characterName = '雪团'
     if (!creditInfo.maker) creditInfo.maker = '绒绒星工坊'
@@ -476,17 +869,20 @@ export function useFurSelect() {
     if (rawText !== undefined) {
       replyInput.value = rawText
     }
+    if (activeGroup.value) {
+      activeGroup.value.replyInput = replyInput.value
+    }
+
+    const currentScope = scopedPhotos.value
     const maxIdx =
-      photos.value.length > 0
-        ? photos.value[photos.value.length - 1].index
-        : undefined
-    const minIdx = photos.value.length > 0 ? photos.value[0].index : 1
+      currentScope.length > 0 ? currentScope[currentScope.length - 1].index : undefined
+    const minIdx = currentScope.length > 0 ? currentScope[0].index : 1
 
     const parsed = parseSelectionReply(replyInput.value, {
       minIndex: minIdx,
       maxIndex: maxIdx,
       codePrefix: numbering.prefix,
-      photos: photos.value.map((p) => ({
+      photos: currentScope.map((p) => ({
         index: p.index,
         code: p.code,
         stem: p.stem,
@@ -496,9 +892,16 @@ export function useFurSelect() {
 
     lastParseResult.value = parsed
 
-    const selectedSet = new Set(parsed.selected)
+    // Map scoped local indices back to canonical photo IDs
+    const selectedScopeIds = new Set(
+      currentScope.filter((p) => parsed.selected.includes(p.index)).map((p) => p.id),
+    )
+    const scopeIdSet = new Set(currentScope.map((p) => p.id))
+
     for (const p of photos.value) {
-      p.selected = selectedSet.has(p.index)
+      if (scopeIdSet.has(p.id)) {
+        p.selected = selectedScopeIds.has(p.id)
+      }
     }
     return parsed
   }
@@ -510,15 +913,21 @@ export function useFurSelect() {
     }
   }
 
-  function selectAllPhotos(value: boolean) {
+  function selectScopedPhotos(value: boolean) {
+    const scopeIds = new Set(scopedPhotos.value.map((p) => p.id))
     for (const p of photos.value) {
-      p.selected = value
+      if (scopeIds.has(p.id)) {
+        p.selected = value
+      }
     }
   }
 
-  function invertSelection() {
+  function invertScopedSelection() {
+    const scopeIds = new Set(scopedPhotos.value.map((p) => p.id))
     for (const p of photos.value) {
-      p.selected = !p.selected
+      if (scopeIds.has(p.id)) {
+        p.selected = !p.selected
+      }
     }
   }
 
@@ -526,6 +935,8 @@ export function useFurSelect() {
     revokePreviewUrls(photos.value)
     revokeRenderedPages()
     photos.value = []
+    groups.value = []
+    activeGroupId.value = 'all'
     isDemoMode.value = false
     replyInput.value = ''
     lastParseResult.value = null
@@ -545,6 +956,18 @@ export function useFurSelect() {
   return {
     activeStep,
     photos,
+    groups,
+    activeGroupId,
+    activeGroup,
+    useGroupLocalNumbering,
+    scopedPhotos,
+    scopedSelectedPhotos,
+    scopedSelectedCount,
+    ungroupedCount,
+    unfoundGroups,
+    groupPhotoCounts,
+    savedDirectory,
+    savedSession,
     isDemoMode,
     isImporting,
     rawExtractProgress,
@@ -554,6 +977,7 @@ export function useFurSelect() {
     numbering,
     contactOptions,
     singleOptions,
+    findPosterOptions,
     renderedPages,
     replyInput,
     lastParseResult,
@@ -563,13 +987,29 @@ export function useFurSelect() {
     selectedCount,
     hasPhotos,
     availableRawFormats,
+    setActiveGroup,
+    createGroup,
+    updateGroup,
+    setGroupStatus,
+    deleteGroup,
+    mergeGroupInto,
+    assignPhotosToGroup,
+    clearPhotoGroups,
+    setGroupCoverPhoto,
+    autoClusterPhotos,
+    saveGroupToDirectory,
+    applyProfileToGroup,
+    removeProfileFromDirectory,
+    exportSessionJson,
+    importSessionJson,
+    restoreFromSnapshot,
     importEntries,
     loadDemoPhotos,
     applySortAndNumbering,
     applyParsedReply,
     togglePhotoSelection,
-    selectAllPhotos,
-    invertSelection,
+    selectAllPhotos: selectScopedPhotos,
+    invertSelection: invertScopedSelection,
     revokeRenderedPages,
     clearAll,
   }

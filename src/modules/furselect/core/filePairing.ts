@@ -329,6 +329,7 @@ export function pairPhotoFiles(
       lastModified: group.jpg?.entry.lastModified ?? group.raws[0]?.entry.lastModified ?? 0,
       previewSource: hasJpg ? 'jpg' : hasRaw ? 'raw-embedded' : 'none',
       previewStatus: 'idle',
+      groupIds: [],
       selected: false,
     }
   })

@@ -19,6 +19,50 @@ export type RawFormat =
   | 'IIQ'
   | 'RWL'
 
+export type FursuiterStatus = 'finding' | 'selecting' | 'editing' | 'delivered'
+
+export type SocialPlatform =
+  | 'qq'
+  | 'xhs'
+  | 'bilibili'
+  | 'weibo'
+  | 'douyin'
+  | 'twitter'
+  | 'telegram'
+  | 'other'
+
+export interface SocialContact {
+  platform: SocialPlatform
+  handle: string
+  url?: string
+}
+
+export interface FursuiterGroup {
+  id: string
+  name: string
+  characterName: string
+  maker: string
+  color: string
+  status: FursuiterStatus
+  contacts: SocialContact[]
+  /** Representative photo ID used in "Find This Fursuiter" collages */
+  coverPhotoId?: string
+  /** Per-fursuiter selection reply text */
+  replyInput: string
+  /** Distinguishing notes to help identify/find the fursuiter (e.g. scarf, location) */
+  notes: string
+}
+
+export interface SavedFursuiterProfile {
+  id: string
+  name: string
+  characterName: string
+  maker: string
+  contacts: SocialContact[]
+  notes: string
+  updatedAt: number
+}
+
 export interface FileEntryLike {
   name: string
   /** Optional relative path from folder drag/drop or webkitRelativePath */
@@ -31,9 +75,9 @@ export interface FileEntryLike {
 export interface PhotoItem {
   /** Stable unique ID */
   id: string
-  /** 1-based sequence index */
+  /** 1-based global sequence index */
   index: number
-  /** Display code such as "01", "001", "A01" */
+  /** Global display code such as "01", "001", "A01" */
   code: string
   /** Filename without extension, preserving original casing */
   stem: string
@@ -53,7 +97,7 @@ export interface PhotoItem {
   sidecarNames: string[]
   /** Whether JPG and RAW were paired across different subdirectories (e.g. JPG/ + RAW/) */
   pairedAcrossFolders: boolean
-  /** Timestamp used for chronological sorting */
+  /** Timestamp used for chronological sorting & burst clustering */
   lastModified: number
   /** Preview state */
   previewUrl?: string
@@ -65,6 +109,8 @@ export interface PhotoItem {
   height?: number
   /** Demo photo URL when using built-in sample fursuit photos */
   demoUrl?: string
+  /** Assigned fursuiter group IDs (empty = ungrouped; multiple = duo/group photo) */
+  groupIds: string[]
   /** Whether selected by photographer / parsed from fursuiter reply */
   selected: boolean
 }
@@ -121,6 +167,20 @@ export interface SinglePreviewOptions {
   jpegQuality: number
 }
 
+export interface FindPosterOptions {
+  title: string
+  subtitle: string
+  photographerHandle: string
+  contactHint: string
+  columns: number
+  theme: 'darkroom' | 'warm-paper' | 'pure-white'
+  badgeStyle: 'letters' | 'numbers'
+  watermarkText: string
+  showPhotoCount: boolean
+  showNotes: boolean
+  jpegQuality: number
+}
+
 export interface CreditInfo {
   fursuiter: string
   characterName: string
@@ -136,3 +196,25 @@ export interface CreditInfo {
 }
 
 export type CreditTemplateId = 'qq-clean' | 'xhs-weibo' | 'bili-elegant' | 'en-global'
+
+export interface FurSelectSessionSnapshot {
+  version: 2
+  savedAt: string
+  eventName: string
+  photographer: string
+  sortMode: SortMode
+  numbering: NumberingOptions
+  groups: FursuiterGroup[]
+  photos: Array<{
+    stem: string
+    directory: string
+    jpgName?: string
+    rawNames: string[]
+    rawFormats: string[]
+    index: number
+    code: string
+    groupIds: string[]
+    selected: boolean
+    lastModified: number
+  }>
+}

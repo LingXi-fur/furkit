@@ -5,15 +5,15 @@ import {
   Check,
   Grid2x2,
   HeartHandshake,
-  ListChecks,
   UploadCloud,
+  UserSearch,
 } from 'lucide-vue-next'
 import { useFurSelect, type WorkspaceStep } from '../composables/useFurSelect'
 import type { PhotoItem } from '../types'
 import StepImport from './StepImport.vue'
-import StepPreviewExport from './StepPreviewExport.vue'
-import StepReplyMatch from './StepReplyMatch.vue'
-import StepCreditCard from './StepCreditCard.vue'
+import StepFindAndTrack from './StepFindAndTrack.vue'
+import StepProofAndParse from './StepProofAndParse.vue'
+import StepLightroomAndDelivery from './StepLightroomAndDelivery.vue'
 import PhotoLightbox from './PhotoLightbox.vue'
 import { useLocale } from '../../../i18n'
 
@@ -22,14 +22,16 @@ const store = useFurSelect()
 
 const lightboxPhotoId = ref<string | null>(null)
 
+const lightboxList = computed(() => store.scopedPhotos.value)
+
 const lightboxIndex = computed(() => {
   if (!lightboxPhotoId.value) return -1
-  return store.photos.value.findIndex((p) => p.id === lightboxPhotoId.value)
+  return lightboxList.value.findIndex((p) => p.id === lightboxPhotoId.value)
 })
 
 const activeLightboxPhoto = computed<PhotoItem | null>(() => {
   const idx = lightboxIndex.value
-  return idx >= 0 ? store.photos.value[idx] : null
+  return idx >= 0 ? lightboxList.value[idx] : null
 })
 
 function openLightbox(photo: PhotoItem) {
@@ -37,42 +39,57 @@ function openLightbox(photo: PhotoItem) {
 }
 
 function stepLightbox(delta: number) {
-  const total = store.photos.value.length
+  const total = lightboxList.value.length
   if (total === 0 || lightboxIndex.value < 0) return
   const next = (lightboxIndex.value + delta + total) % total
-  lightboxPhotoId.value = store.photos.value[next].id
+  lightboxPhotoId.value = lightboxList.value[next].id
+}
+
+function handleLightboxAssignGroup(photoId: string, groupId: string, additive: boolean) {
+  const target = store.photos.value.find((p) => p.id === photoId)
+  if (!target) return
+  if (additive) {
+    const mode = target.groupIds.includes(groupId) ? 'remove' : 'add'
+    store.assignPhotosToGroup([photoId], groupId, mode)
+  } else {
+    store.assignPhotosToGroup([photoId], groupId, 'replace')
+    // Smoothly advance to next photo in Lightbox when single-assigning!
+    if (lightboxIndex.value < lightboxList.value.length - 1) {
+      stepLightbox(1)
+    }
+  }
 }
 
 const steps = computed(() => [
   {
     id: 1 as WorkspaceStep,
     icon: UploadCloud,
-    title: t('1. 导入与配对', '1. Import & Pair'),
-    desc: t('JPG + RAW 同名配对', 'JPG + RAW Pairing'),
+    title: t('1. 导入与毛毛分组', '1. Import & Group'),
+    desc: t('混拍分毛毛 · JPG+RAW配对', 'Group Mixed Con Shots'),
     enabled: true,
     badge: store.hasPhotos.value ? `${store.photos.value.length}` : '',
   },
   {
     id: 2 as WorkspaceStep,
-    icon: Grid2x2,
-    title: t('2. 生成选片图', '2. Proof Sheets'),
-    desc: t('编号角标 + 水印拼图', 'Numbered & Watermarked'),
-    enabled: store.hasPhotos.value,
-    badge: store.renderedPages.value.length ? `${store.renderedPages.value.length}p` : '',
+    icon: UserSearch,
+    title: t('2. 捞毛与社媒档案', '2. Find & Track'),
+    desc: t('寻人拼图 · 通讯录 · 返图进度', 'Find Collage & Contacts'),
+    enabled: true,
+    badge: store.unfoundGroups.value.length ? `🔍${store.unfoundGroups.value.length}` : '',
   },
   {
     id: 3 as WorkspaceStep,
-    icon: ListChecks,
-    title: t('3. 解析回复找原片', '3. Parse & Pick'),
-    desc: t('粘贴 QQ 回复筛原片', 'Parse Reply & Export'),
+    icon: Grid2x2,
+    title: t('3. 选片图与回复解析', '3. Proof & Reply'),
+    desc: t('按毛出联系表 · 粘QQ回复', 'Proof Sheet & QQ Parser'),
     enabled: store.hasPhotos.value,
     badge: store.selectedCount.value ? `${store.selectedCount.value}` : '',
   },
   {
     id: 4 as WorkspaceStep,
     icon: HeartHandshake,
-    title: t('4. 返图署名卡片', '4. Delivery Credits'),
-    desc: t('毛毛/装师/摄影一键复制', 'One-click Credits'),
+    title: t('4. LR 导出与返图署名', '4. LR Export & Credits'),
+    desc: t('LR筛选 · .XMP星标 · 署名卡', 'LR XMP · Scripts · Credits'),
     enabled: true,
     badge: '',
   },
@@ -93,22 +110,28 @@ function goToStep(stepId: WorkspaceStep) {
       <div>
         <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-100/90 px-2.5 py-1 rounded-full mb-2">
           <Camera class="w-3.5 h-3.5" />
-          FurSelect · {{ t('毛摄选片返图工作台', 'Fursuit Photo Proofing & Delivery') }}
+          FurSelect v0.2 · {{ t('兽聚毛摄分组 · 捞毛 · Lightroom 返图工作台', 'Fursuit Grouping · Finder · Lightroom Delivery') }}
         </div>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900">
-          {{ t('毛选片 · 从 300 张毛片到精准返图', 'FurSelect · From Con Shoot to Final Delivery') }}
+          {{ t('毛选片 · 几百张混拍到精准捞毛返图', 'FurSelect · From Mixed Con Shoot to Delivery') }}
         </h1>
       </div>
 
-      <div v-if="store.hasPhotos.value" class="flex items-center gap-2 text-xs text-stone-600">
+      <div v-if="store.hasPhotos.value" class="flex flex-wrap items-center gap-2 text-xs text-stone-600">
         <span class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 font-medium">
-          {{ t(`已导入 ${store.photos.value.length} 张`, `${store.photos.value.length} loaded`) }}
+          {{ t(`共 ${store.photos.value.length} 张`, `${store.photos.value.length} photos`) }}
         </span>
         <span
-          v-if="store.selectedCount.value > 0"
-          class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold"
+          v-if="store.groups.value.length > 0"
+          class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold"
         >
-          {{ t(`已选中 ${store.selectedCount.value} 张`, `${store.selectedCount.value} selected`) }}
+          {{ t(`${store.groups.value.length} 位毛毛`, `${store.groups.value.length} fursuiters`) }}
+        </span>
+        <span
+          v-if="store.unfoundGroups.value.length > 0"
+          class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold"
+        >
+          {{ t(`待捞毛 ${store.unfoundGroups.value.length}`, `${store.unfoundGroups.value.length} unfound`) }}
         </span>
       </div>
     </div>
@@ -168,34 +191,37 @@ function goToStep(stepId: WorkspaceStep) {
         v-if="store.activeStep.value === 1"
         :store="store"
         @open-lightbox="openLightbox"
-        @next-step="goToStep(2)"
+        @go-to-step="goToStep"
       />
-      <StepPreviewExport
+      <StepFindAndTrack
         v-else-if="store.activeStep.value === 2"
         :store="store"
-        @next-step="goToStep(3)"
+        @go-to-step="goToStep"
       />
-      <StepReplyMatch
+      <StepProofAndParse
         v-else-if="store.activeStep.value === 3"
         :store="store"
         @open-lightbox="openLightbox"
-        @next-step="goToStep(4)"
+        @go-to-step="goToStep"
       />
-      <StepCreditCard
+      <StepLightroomAndDelivery
         v-else
         :store="store"
       />
     </div>
 
-    <!-- Fullscreen Darkroom Lightbox -->
+    <!-- Fullscreen Darkroom Lightbox with 1-9 Key Fast Fursuiter Grouping -->
     <PhotoLightbox
       :photo="activeLightboxPhoto"
       :current-index="lightboxIndex"
-      :total="store.photos.value.length"
+      :total="lightboxList.length"
+      :groups="store.groups.value"
       @close="lightboxPhotoId = null"
       @prev="stepLightbox(-1)"
       @next="stepLightbox(1)"
       @toggle-select="(id) => store.togglePhotoSelection(id)"
+      @assign-group="handleLightboxAssignGroup"
+      @set-cover="(gid, pid) => store.setGroupCoverPhoto(gid, pid)"
     />
   </section>
 </template>

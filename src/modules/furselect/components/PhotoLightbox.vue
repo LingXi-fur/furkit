@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
-import { Check, ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
-import type { PhotoItem } from '../types'
+import { Check, ChevronLeft, ChevronRight, Star, Tag, X } from 'lucide-vue-next'
+import type { FursuiterGroup, PhotoItem } from '../types'
 import { useLocale } from '../../../i18n'
 
 const props = defineProps<{
   photo: PhotoItem | null
   currentIndex: number
   total: number
+  groups: FursuiterGroup[]
 }>()
 
 const emit = defineEmits<{
@@ -15,12 +16,18 @@ const emit = defineEmits<{
   prev: []
   next: []
   toggleSelect: [id: string]
+  assignGroup: [photoId: string, groupId: string, additive: boolean]
+  setCover: [groupId: string, photoId: string]
 }>()
 
 const { t } = useLocale()
 
 function handleKeydown(e: KeyboardEvent) {
   if (!props.photo) return
+  // Ignore shortcuts when typing inside an input/textarea
+  const tag = (e.target as HTMLElement | null)?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return
+
   if (e.key === 'Escape') {
     emit('close')
   } else if (e.key === 'ArrowLeft') {
@@ -32,6 +39,13 @@ function handleKeydown(e: KeyboardEvent) {
   } else if (e.key === ' ' || e.key === 'Enter') {
     e.preventDefault()
     emit('toggleSelect', props.photo.id)
+  } else if (/^[1-9]$/.test(e.key)) {
+    const idx = parseInt(e.key, 10) - 1
+    const targetGroup = props.groups[idx]
+    if (targetGroup) {
+      e.preventDefault()
+      emit('assignGroup', props.photo.id, targetGroup.id, e.shiftKey)
+    }
   }
 }
 
@@ -70,7 +84,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
         <div class="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
             :class="
               photo.selected
                 ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
@@ -79,7 +93,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
             @click="emit('toggleSelect', photo.id)"
           >
             <Check class="w-4 h-4" />
-            {{ photo.selected ? t('已选中（空格取消）', 'Selected (Space)') : t('选中此张（空格）', 'Select (Space)') }}
+            {{ photo.selected ? t('已选中（空格）', 'Selected (Space)') : t('选中此张（空格）', 'Select (Space)') }}
           </button>
           <button
             type="button"
@@ -90,6 +104,48 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
             <X class="w-5 h-5" />
           </button>
         </div>
+      </div>
+
+      <!-- Quick Fursuiter Group Assignment Bar -->
+      <div
+        v-if="groups.length > 0"
+        class="px-4 sm:px-6 py-2 bg-zinc-900/90 border-b border-zinc-800/80 flex flex-wrap items-center gap-2 text-xs"
+      >
+        <span class="inline-flex items-center gap-1 text-zinc-400 mr-1">
+          <Tag class="w-3.5 h-3.5" />
+          {{ t('快捷归组（数字键 1-9，Shift+点击可叠加合照）：', 'Assign Group (Keys 1-9, Shift for duo):') }}
+        </span>
+
+        <button
+          v-for="(g, idx) in groups"
+          :key="g.id"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold transition cursor-pointer"
+          :class="
+            photo.groupIds.includes(g.id)
+              ? 'border-white bg-white/15 text-white'
+              : 'border-zinc-700 bg-zinc-800/70 text-zinc-300 hover:border-zinc-500'
+          "
+          @click="(e) => emit('assignGroup', photo!.id, g.id, e.shiftKey)"
+        >
+          <span
+            class="w-2.5 h-2.5 rounded-full shrink-0"
+            :style="{ backgroundColor: g.color }"
+          />
+          <span v-if="idx < 9" class="font-mono text-[10px] opacity-70">{{ idx + 1 }}</span>
+          <span>{{ g.name }}</span>
+          <Check v-if="photo.groupIds.includes(g.id)" class="w-3 h-3 text-emerald-400" />
+        </button>
+
+        <button
+          v-if="photo.groupIds.length === 1"
+          type="button"
+          class="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 hover:bg-amber-500/30 font-semibold transition cursor-pointer"
+          @click="emit('setCover', photo.groupIds[0], photo.id)"
+        >
+          <Star class="w-3 h-3" />
+          {{ t('设为该毛毛捞毛封面图', 'Set as Cover Shot') }}
+        </button>
       </div>
 
       <!-- Image Viewer -->
@@ -125,7 +181,12 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 
       <!-- Bottom Keyboard Hint -->
       <div class="px-6 py-2.5 text-center text-xs text-zinc-500 border-t border-zinc-800/60">
-        {{ t('键盘快捷操作：← / → 切换照片 · 空格 选中/取消 · ESC 关闭', 'Shortcuts: ← / → navigate · Space toggle select · ESC close') }}
+        {{
+          t(
+            '键盘快捷操作：← / → 切换照片 · 1~9 极速归入毛毛分组（按住 Shift 叠加合照） · 空格 选中/取消 · ESC 关闭',
+            'Shortcuts: ← / → navigate · 1–9 assign group (Shift = multi-group duo) · Space toggle select · ESC close',
+          )
+        }}
       </div>
     </div>
   </Teleport>

@@ -153,26 +153,26 @@ const upcomingTools = [
                 🐾 {{ t('已上线 · 毛选片 FurSelect', 'Live Now · FurSelect') }}
               </span>
               <span class="text-[11px] font-mono text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">
-                v0.1
+                v0.2
               </span>
             </div>
 
             <ul class="space-y-2.5 text-xs sm:text-sm text-zinc-300">
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('拖入 300 张毛片，自动配对同名 JPG + NEF/ARW/CR3/RAF，纯 RAW 直接提取内嵌预览', 'Drop 300+ shots: auto-pairs JPG + RAW and extracts embedded previews from RAW-only shoots') }}</span>
+                <span>{{ t('几百张混拍极速按毛毛分组：时间间隔自动预分组、Shift 连选、大图 1~9 快捷键与合照多标', 'Group hundreds of mixed con shots by fursuiter with auto time-clustering, Shift-click & 1-9 keys') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('一键生成高清带编号水印拼图联系表，支持直接复制图片发 QQ 或 ZIP 打包', 'Render numbered watermarked contact sheets ready to copy straight into chat or download') }}</span>
+                <span>{{ t('专治「找不到毛毛社媒账号」：一键生成带 A/B/C 编号的兽聚捞毛寻人拼图、各平台配文与本地毛毛通讯录', 'Solve missing handles: auto-generate Find-This-Fursuiter collages, social captions & local contact book') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('整段粘贴 QQ 聊天回复，智能过滤时间戳，精准识别范围、反选排除并找回原片', 'Paste raw chat replies to parse ranges, exclusions, and recover matching original RAWs') }}</span>
+                <span>{{ t('Lightroom Classic 无缝联动：导出 .XMP 毛毛关键词与星标侧车、一键复制 LR 筛选串或按毛分目录挑片脚本', 'Lightroom Classic sync: export .XMP keyword/star sidecars, LR Library filter strings & grouped copy scripts') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('内置毛毛/装师/摄影/后期返图署名卡片，内置演示毛片零门槛试用', 'Built-in delivery credit builder + original demo fursuit shoot to try immediately') }}</span>
+                <span>{{ t('支持 JPG+RAW 配对、纯 RAW 内嵌预览提取、水印联系表、QQ 中文回复解析与返图署名卡片', 'JPG+RAW pairing, embedded RAW previews, watermarked contact sheets, QQ reply parser & credits') }}</span>
               </li>
             </ul>
 

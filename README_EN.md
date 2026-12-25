@@ -4,16 +4,15 @@
 
 🌐 **Live App**: [https://lingxi-fur.github.io/furkit/](https://lingxi-fur.github.io/furkit/) · [中文文档](./README.md) · [Contributing](./CONTRIBUTING.md)
 
-## ✨ Live Module: 🐾 FurSelect (Fursuit Photo Proofing & Delivery)
+## ✨ Live Module: 🐾 FurSelect v0.2 (Fursuit Grouping · Finder · Lightroom Delivery)
 
 Designed for convention fursuit photographers (and cosplay/event photographers):
 
-- **Smart JPG + RAW Pairing**: Drop entire shoot folders (`JPG / PNG / WEBP` + `NEF / ARW / CR2 / CR3 / RAF / DNG / RW2 / ORF` + `.XMP`). Automatically pairs same-stem files even across separate `JPG/` and `RAW/` subfolders.
-- **Pure-Browser RAW Embedded Preview Extraction**: Extracts high-res embedded JPEG previews directly from Nikon `.NEF`, Sony `.ARW`, Canon `.CR2/.CR3`, Fujifilm `.RAF`, `.DNG`, `.RW2`, `.ORF` in-browser with zero uploads.
-- **Numbered & Watermarked Contact Sheets**: Render customizable darkroom/paper contact sheets or individual numbered preview ZIPs with aspect-ratio preservation (never crops ears or tails!).
-- **Natural-Language Selection Reply Parser**: Paste chat logs from QQ, WeChat, Telegram, or Discord — automatically strips timestamps and totals, understands ranges (`12-15`), exclusions (`except 04`), select-all, and original filenames.
-- **4 Ways to Recover Originals**: Direct copy to a local folder (File System Access API), Lightroom / Capture One filter strings, macOS/Linux & PowerShell copy scripts (with matching RAW extension lookup), or ZIP download.
-- **Delivery Credit Builder**: One-click formatted credits for Fursuiter, Maker, Photographer, Editor, and Convention in Chinese & English social templates.
+- **Fast Multi-Fursuiter Grouping**: Auto-cluster mixed convention shoots by shooting time gap, Shift+Click ranges, use keys `1–9` in the fullscreen lightbox, tag duo photos across multiple fursuiters, and save/restore `.furselect.json` sessions.
+- **Find-This-Fursuiter Collage & Local Contact Directory**: Track unfound vs. delivered fursuiters, generate clean `A/B/C` "Looking for Fursuiter" collages with ready-to-post captions, download single cover shots for reverse image search, and build a local reusable fursuiter directory.
+- **Lightroom Classic Native Sync**: Export `.XMP` sidecar ZIPs with fursuiter keywords, event tags, star ratings, and color labels, copy LR Library filename filter strings, or run per-fursuiter subfolder copy scripts (`.sh` / `.ps1`).
+- **JPG + RAW Pairing & Pure-Browser RAW Previews**: Auto-pairs `NEF / ARW / CR2 / CR3 / RAF / DNG / RW2 / ORF` across subfolders and extracts embedded JPEG previews locally.
+- **Per-Fursuiter Contact Sheets, Reply Parser & Credits**: Render numbered watermarked contact sheets per fursuiter, parse natural-language selection replies, and copy formatted delivery credits.
 
 ## 🚀 Quick Start
 

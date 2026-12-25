@@ -45,7 +45,7 @@ const BADGE_COLORS = [
 
 const estimatedPages = computed(() => {
   const perPage = Math.max(1, props.store.contactOptions.columns * props.store.contactOptions.rowsPerPage)
-  return Math.ceil(props.store.photos.value.length / perPage)
+  return Math.ceil(props.store.scopedPhotos.value.length / perPage)
 })
 
 function triggerDownload(blob: Blob, filename: string) {
@@ -60,15 +60,15 @@ function triggerDownload(blob: Blob, filename: string) {
 }
 
 async function handleRenderContactSheets() {
-  if (!props.store.hasPhotos.value) return
+  if (props.store.scopedPhotos.value.length === 0) return
   isRendering.value = true
   errorMessage.value = ''
   statusMessage.value = ''
-  progress.value = { current: 0, total: props.store.photos.value.length }
+  progress.value = { current: 0, total: props.store.scopedPhotos.value.length }
   try {
     props.store.revokeRenderedPages()
     const pages = await renderContactSheets(
-      props.store.photos.value,
+      props.store.scopedPhotos.value,
       { ...props.store.contactOptions },
       (current, total) => {
         progress.value = { current, total }
@@ -130,15 +130,15 @@ async function handleCopyPageImage(pageNumber: number, blob: Blob) {
 }
 
 async function handleExportSingleZip() {
-  if (!props.store.hasPhotos.value) return
+  if (props.store.scopedPhotos.value.length === 0) return
   isRendering.value = true
   errorMessage.value = ''
   statusMessage.value = ''
-  progress.value = { current: 0, total: props.store.photos.value.length }
+  progress.value = { current: 0, total: props.store.scopedPhotos.value.length }
   try {
     // Sync watermark & badge preferences from contact sheet for convenience
     const { blob, count } = await renderSinglePreviewsZip(
-      props.store.photos.value,
+      props.store.scopedPhotos.value,
       {
         ...props.store.singleOptions,
         watermarkText: props.store.contactOptions.watermarkText,
@@ -410,7 +410,7 @@ onMounted(() => {
           {{
             isRendering
               ? t(`打包中 (${progress.current}/${progress.total})...`, `Packing (${progress.current}/${progress.total})...`)
-              : t(`打包下载 ${store.photos.value.length} 张单图 ZIP`, `Download ${store.photos.value.length} Previews (ZIP)`)
+              : t(`打包下载 ${store.scopedPhotos.value.length} 张单图 ZIP`, `Download ${store.scopedPhotos.value.length} Previews (ZIP)`)
           }}
         </button>
 

@@ -26,6 +26,7 @@ const samplePhotos: PhotoItem[] = [
     lastModified: 1000,
     previewSource: 'jpg',
     previewStatus: 'ready',
+    groupIds: ['g1'],
     selected: true,
   },
   {
@@ -45,6 +46,7 @@ const samplePhotos: PhotoItem[] = [
     lastModified: 2000,
     previewSource: 'jpg',
     previewStatus: 'ready',
+    groupIds: ['g1'],
     selected: true,
   },
 ]
