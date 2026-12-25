@@ -1,8 +1,12 @@
 export interface FurVisualSignature {
   photoId: string
-  /** Upper-zone (head/ears/scarf) normalized color histogram (30 dims) */
+  /** Crown/Ear zone (y: 0.04..0.30) normalized color histogram (30 dims) */
+  earHist: Float32Array
+  /** Upper-zone (head/eyes/muzzle, y: 0.16..0.52) normalized color histogram (30 dims) */
   upperHist: Float32Array
-  /** Lower-zone (torso/outfit/paws) normalized color histogram (30 dims) */
+  /** Collar/Scarf/Neck zone (y: 0.42..0.64) normalized color histogram (30 dims) */
+  neckHist: Float32Array
+  /** Lower-zone (torso/outfit/paws, y: 0.50..0.95) normalized color histogram (30 dims) */
   lowerHist: Float32Array
   /** Global foreground perceptual Lab 3x3x3 histogram (27 dims) */
   labHist: Float32Array
@@ -250,7 +254,9 @@ export function extractFurVisualSignatureFromRgba(
   if (pixelCount === 0) {
     return {
       photoId: meta.photoId,
+      earHist: new Float32Array(ZONE_HIST_LEN),
       upperHist: new Float32Array(ZONE_HIST_LEN),
+      neckHist: new Float32Array(ZONE_HIST_LEN),
       lowerHist: new Float32Array(ZONE_HIST_LEN),
       labHist: new Float32Array(LAB_HIST_LEN),
       textureVec: new Float32Array(TEXTURE_LEN),
@@ -316,8 +322,10 @@ export function extractFurVisualSignatureFromRgba(
     }
   }
 
-  // Pass 2: Extract weighted Upper/Lower HSV, Lab, Texture, and Swatch buckets
+  // Pass 2: Extract 4-Region Structural Fur Histograms (Ear/Head/Neck/Body), Lab, Texture, and Swatches
+  const earHist = new Float32Array(ZONE_HIST_LEN)
   const upperHist = new Float32Array(ZONE_HIST_LEN)
+  const neckHist = new Float32Array(ZONE_HIST_LEN)
   const lowerHist = new Float32Array(ZONE_HIST_LEN)
   const labHist = new Float32Array(LAB_HIST_LEN)
   const textureVec = new Float32Array(TEXTURE_LEN)
@@ -369,11 +377,17 @@ export function extractFurVisualSignatureFromRgba(
 
       const w = spatialW * fgBoost
 
-      // Upper zone (head / ears / scarf: 0.04..0.52) vs Lower zone (body / jacket: 0.46..0.95)
-      if (ny >= 0.04 && ny <= 0.52) {
+      // 4-Region Structural Fursuit Zones: Ears (0.04..0.30), Head/Eyes (0.16..0.52), Neck/Scarf (0.42..0.64), Body (0.50..0.95)
+      if (ny >= 0.04 && ny <= 0.30) {
+        addZoneColorBin(earHist, h, s, v, w)
+      }
+      if (ny >= 0.16 && ny <= 0.52) {
         addZoneColorBin(upperHist, h, s, v, w)
       }
-      if (ny >= 0.46 && ny <= 0.95) {
+      if (ny >= 0.42 && ny <= 0.64) {
+        addZoneColorBin(neckHist, h, s, v, w)
+      }
+      if (ny >= 0.50 && ny <= 0.95) {
         addZoneColorBin(lowerHist, h, s, v, w)
       }
 
@@ -411,7 +425,9 @@ export function extractFurVisualSignatureFromRgba(
     }
   }
 
+  normalizeL1(earHist)
   normalizeL1(upperHist)
+  normalizeL1(neckHist)
   normalizeL1(lowerHist)
   normalizeL1(labHist)
   normalizeL2(textureVec)
@@ -442,7 +458,9 @@ export function extractFurVisualSignatureFromRgba(
 
   return {
     photoId: meta.photoId,
+    earHist,
     upperHist,
+    neckHist,
     lowerHist,
     labHist,
     textureVec,
@@ -454,26 +472,33 @@ export function extractFurVisualSignatureFromRgba(
 }
 
 /**
- * Compute visual similarity (0..1) between two fursuit photos.
- * Gives highest weight to head/upper fur signature while incorporating torso, Lab palette, and texture.
+ * Compute visual similarity (0..1) between two fursuit photos using 4-zone structural weights
+ * (ear/crown + head/eyes + collar/scarf + torso/outfit + Lab palette + fur pattern texture).
  */
 export function computeFurVisualSimilarity(
   a: FurVisualSignature,
   b: FurVisualSignature,
   options: { useTimePrior?: boolean; timeWindowMinutes?: number } = {},
 ): number {
-  const upperSim =
-    histogramIntersection(a.upperHist, b.upperHist) * 0.65 +
-    cosineSimilarity(a.upperHist, b.upperHist) * 0.35
-  const lowerSim =
-    histogramIntersection(a.lowerHist, b.lowerHist) * 0.65 +
-    cosineSimilarity(a.lowerHist, b.lowerHist) * 0.35
+  const zoneSim = (h1: Float32Array, h2: Float32Array) =>
+    histogramIntersection(h1, h2) * 0.65 + cosineSimilarity(h1, h2) * 0.35
+
+  const earSim = zoneSim(a.earHist, b.earHist)
+  const upperSim = zoneSim(a.upperHist, b.upperHist)
+  const neckSim = zoneSim(a.neckHist, b.neckHist)
+  const lowerSim = zoneSim(a.lowerHist, b.lowerHist)
   const labSim =
     histogramIntersection(a.labHist, b.labHist) * 0.6 +
     cosineSimilarity(a.labHist, b.labHist) * 0.4
   const texSim = cosineSimilarity(a.textureVec, b.textureVec)
 
-  let sim = upperSim * 0.44 + lowerSim * 0.26 + labSim * 0.22 + texSim * 0.08
+  let sim =
+    earSim * 0.18 +
+    upperSim * 0.30 +
+    neckSim * 0.14 +
+    lowerSim * 0.16 +
+    labSim * 0.15 +
+    texSim * 0.07
 
   if (options.useTimePrior && a.lastModified > 0 && b.lastModified > 0) {
     const dtMin = Math.abs(a.lastModified - b.lastModified) / 60_000

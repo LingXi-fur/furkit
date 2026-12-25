@@ -50,7 +50,35 @@ const copiedKey = ref('')
 const showDirectoryModal = ref(false)
 const activeDirectoryTargetGroupId = ref<string | null>(null)
 const directoryQuery = ref('')
+const directoryFileInputRef = ref<HTMLInputElement | null>(null)
+const directoryNotice = ref('')
 const mergingGroupId = ref<string | null>(null)
+
+function handleExportDirectory() {
+  const json = props.store.exportDirectoryJson()
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `FurKit_毛毛通讯录_${props.store.savedDirectory.value.length}位.json`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function handleImportDirectory(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  try {
+    const added = props.store.importDirectoryJson(await file.text())
+    directoryNotice.value = t(`成功导入 ${added} 条毛毛通讯录记录！`, `Imported ${added} profile(s)!`)
+  } catch (err) {
+    directoryNotice.value = err instanceof Error ? err.message : t('导入失败', 'Import failed')
+  }
+  input.value = ''
+}
 
 const STATUS_OPTIONS: Array<{ value: FursuiterStatus; zh: string; en: string; badgeClass: string }> = [
   { value: 'finding', zh: '🔍 待捞毛（找账号）', en: '🔍 Finding', badgeClass: 'bg-amber-100 text-amber-900 border-amber-300' },
@@ -859,11 +887,35 @@ onUnmounted(() => {
 
           <div class="p-4 space-y-3 max-h-[65vh] overflow-y-auto">
             <input
-              v-model="directoryQuery"
-              type="text"
-              :placeholder="t('搜索毛毛名 / 设子 / 装师 / 社媒账号...', 'Search fursuiter, maker, or handle...')"
-              class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-sm focus:border-amber-500 focus:bg-white focus:outline-none"
+              ref="directoryFileInputRef"
+              type="file"
+              accept=".json"
+              class="hidden"
+              @change="handleImportDirectory"
             />
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                v-model="directoryQuery"
+                type="text"
+                :placeholder="t('搜索毛毛名 / 设子 / 装师 / 社媒账号...', 'Search fursuiter, maker, or handle...')"
+                class="flex-1 min-w-[180px] rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-sm focus:border-amber-500 focus:bg-white focus:outline-none"
+              />
+              <button
+                type="button"
+                class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer"
+                @click="handleExportDirectory"
+              >
+                {{ t('备份导出', 'Export') }}
+              </button>
+              <button
+                type="button"
+                class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer"
+                @click="directoryFileInputRef?.click()"
+              >
+                {{ t('导入备份', 'Import') }}
+              </button>
+            </div>
+            <p v-if="directoryNotice" class="text-xs font-semibold text-emerald-700">{{ directoryNotice }}</p>
 
             <div
               v-if="filteredDirectory.length === 0"

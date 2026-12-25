@@ -97,8 +97,10 @@ export interface PhotoItem {
   sidecarNames: string[]
   /** Whether JPG and RAW were paired across different subdirectories (e.g. JPG/ + RAW/) */
   pairedAcrossFolders: boolean
-  /** Timestamp used for chronological sorting & burst clustering */
+  /** Timestamp used for chronological sorting & burst clustering (EXIF DateTimeOriginal preferred) */
   lastModified: number
+  /** Camera model from EXIF if available (e.g. NIKON Z 6_2) */
+  cameraModel?: string
   /** Preview state */
   previewUrl?: string
   previewSource: 'jpg' | 'raw-embedded' | 'demo' | 'none'

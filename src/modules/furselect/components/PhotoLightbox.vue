@@ -76,6 +76,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
                 <span v-if="photo.jpgName"> · </span>
                 <span class="text-amber-300">{{ photo.rawNames.join(', ') }}</span>
               </template>
+              <span v-if="photo.cameraModel" class="ml-2 text-sky-300 font-mono">
+                {{ photo.cameraModel }}
+              </span>
               <span class="ml-2 text-zinc-500">({{ currentIndex + 1 }} / {{ total }})</span>
             </p>
           </div>

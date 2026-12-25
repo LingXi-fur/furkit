@@ -11,11 +11,13 @@ import {
   Loader2,
   RefreshCw,
 } from 'lucide-vue-next'
+import JSZip from 'jszip'
 import {
   bundleContactSheetsZip,
   renderContactSheets,
   renderSinglePreviewsZip,
 } from '../core/previewRenderer'
+import { getScopedPhotos } from '../core/grouping'
 import type { FurSelectStore } from '../composables/useFurSelect'
 import { useLocale } from '../../../i18n'
 
@@ -91,6 +93,63 @@ async function handleDownloadAllPagesZip() {
   const zipBlob = await bundleContactSheetsZip(props.store.renderedPages.value)
   const titleSafe = (props.store.contactOptions.title || 'FurSelect').replace(/[\\/:*?"<>|\s]+/g, '_')
   triggerDownload(zipBlob, `${titleSafe}_选片联系表.zip`)
+}
+
+/**
+ * Batch-render individual contact sheets for EVERY fursuiter group in one click and package as a single ZIP!
+ */
+async function handleExportAllFursuitersZip() {
+  const activeGroups = props.store.groups.value.filter(
+    (g) => (props.store.groupPhotoCounts.value[g.id] ?? 0) > 0,
+  )
+  if (activeGroups.length === 0) return
+
+  isRendering.value = true
+  errorMessage.value = ''
+  statusMessage.value = ''
+  progress.value = { current: 0, total: activeGroups.length }
+
+  try {
+    const zip = new JSZip()
+    let totalFiles = 0
+
+    for (let i = 0; i < activeGroups.length; i++) {
+      const group = activeGroups[i]
+      const scoped = getScopedPhotos(
+        props.store.photos.value,
+        group.id,
+        props.store.numbering,
+        true,
+      )
+      const pages = await renderContactSheets(scoped, {
+        ...props.store.contactOptions,
+        title: props.store.creditInfo.eventName
+          ? `${props.store.creditInfo.eventName} · ${group.name}`
+          : `${group.name} · 选片表`,
+      })
+
+      const safeGroup = group.name.replace(/[\\/:*?"<>|\s]+/g, '_') || `Fur_${i + 1}`
+      for (const p of pages) {
+        const suffix = pages.length > 1 ? `_P${p.pageNumber}` : ''
+        zip.file(`${safeGroup}_${p.rangeLabel}${suffix}.jpg`, p.blob)
+        URL.revokeObjectURL(p.dataUrl)
+        totalFiles++
+      }
+      progress.value = { current: i + 1, total: activeGroups.length }
+    }
+
+    const zipBlob = await zip.generateAsync({ type: 'blob' })
+    const eventSafe = (props.store.creditInfo.eventName || 'FurSelect').replace(/[\\/:*?"<>|\s]+/g, '_')
+    triggerDownload(zipBlob, `${eventSafe}_全展各毛毛选片表_${activeGroups.length}位.zip`)
+    statusMessage.value = t(
+      `已为全部 ${activeGroups.length} 位毛毛分别生成选片联系表（共 ${totalFiles} 张图）并打包下载！`,
+      `Exported individual contact sheets for all ${activeGroups.length} fursuiters (${totalFiles} files)!`,
+    )
+  } catch (err) {
+    errorMessage.value = err instanceof Error ? err.message : t('批量导出失败', 'Batch export failed')
+  } finally {
+    isRendering.value = false
+  }
 }
 
 async function handleCopyPageImage(pageNumber: number, blob: Blob) {
@@ -441,6 +500,17 @@ onMounted(() => {
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="store.groups.value.length > 1"
+            type="button"
+            :disabled="isRendering"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+            @click="handleExportAllFursuitersZip"
+          >
+            <FileArchive class="w-4 h-4 text-amber-700" />
+            {{ t(`一键导出全部 ${store.groups.value.length} 位毛毛选片表 ZIP`, `Batch Export All ${store.groups.value.length} Fursuiters ZIP`) }}
+          </button>
+
           <button
             v-if="store.renderedPages.value.length > 1"
             type="button"

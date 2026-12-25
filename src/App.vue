@@ -3,15 +3,19 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import AppHeader, { type AppView } from './components/AppHeader.vue'
 import ToolboxHome from './components/ToolboxHome.vue'
 import FurSelectWorkspace from './modules/furselect/components/FurSelectWorkspace.vue'
+import PawTalkWorkspace from './modules/pawtalk/PawTalkWorkspace.vue'
+import FurAvatarWorkspace from './modules/furavatar/FurAvatarWorkspace.vue'
+import FurPackWorkspace from './modules/furpack/FurPackWorkspace.vue'
 import { useLocale } from './i18n'
 
 const { t } = useLocale()
 
+const VALID_VIEWS: AppView[] = ['home', 'furselect', 'pawtalk', 'furavatar', 'furpack']
+
 function readHashView(): AppView {
-  if (typeof window === 'undefined') return 'furselect'
-  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase()
-  if (hash === 'home' || hash === 'toolbox') return 'home'
-  if (hash === 'furselect') return 'furselect'
+  if (typeof window === 'undefined') return 'home'
+  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase() as AppView
+  if (VALID_VIEWS.includes(hash)) return hash
   return 'home'
 }
 
@@ -38,18 +42,21 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
     <AppHeader :active-view="activeView" @navigate="navigate" />
 
     <div class="flex-1">
-      <ToolboxHome v-if="activeView === 'home'" @open-fur-select="navigate('furselect')" />
-      <FurSelectWorkspace v-else />
+      <ToolboxHome v-if="activeView === 'home'" @navigate="navigate" />
+      <FurSelectWorkspace v-else-if="activeView === 'furselect'" />
+      <PawTalkWorkspace v-else-if="activeView === 'pawtalk'" />
+      <FurAvatarWorkspace v-else-if="activeView === 'furavatar'" />
+      <FurPackWorkspace v-else />
     </div>
 
     <footer class="border-t border-stone-200/80 bg-white/70 mt-12">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
         <p>
           🐾 <strong class="text-stone-700">FurKit · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
-          — {{ t('永久免费 · MIT 开源 · 所有照片仅在浏览器本地处理', 'Free Forever · MIT Open Source · Local Browser Processing Only') }}
+          — {{ t('永久免费 · MIT 开源 · 所有图片与数据仅在浏览器本地处理', 'Free Forever · MIT Open Source · Local Browser Processing Only') }}
         </p>
         <p>
-          {{ t('内置演示毛片均为原创 AI 样例图，不含任何真实私人照片', 'Built-in demo shots are original AI sample photos') }}
+          {{ t('支持手机浏览器「添加到主屏幕」离线使用', 'Add to phone Home Screen for offline con use') }}
         </p>
       </div>
     </footer>

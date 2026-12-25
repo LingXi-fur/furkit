@@ -20,6 +20,7 @@ import {
   type SimilarPhotoMatch,
 } from '../core/visualFurClusterer'
 import { extractRawPreviewBlob } from '../core/rawPreview'
+import { readExifMetaFromFile } from '../core/exifReader'
 import { parseSelectionReply, type ParseReplyResult } from '../core/replyParser'
 import type { RenderedPage } from '../core/previewRenderer'
 import { createDemoGroups, DEMO_PHOTOS } from '../demoData'
@@ -666,6 +667,42 @@ export function useFurSelect() {
     savedDirectory.value = savedDirectory.value.filter((p) => p.id !== profileId)
   }
 
+  function exportDirectoryJson(): string {
+    return JSON.stringify(
+      { version: 1, exportedAt: new Date().toISOString(), profiles: savedDirectory.value },
+      null,
+      2,
+    )
+  }
+
+  function importDirectoryJson(rawJson: string): number {
+    const parsed = JSON.parse(rawJson) as { profiles?: SavedFursuiterProfile[] }
+    const incoming = Array.isArray(parsed) ? parsed : parsed?.profiles
+    if (!Array.isArray(incoming)) {
+      throw new Error('无效的毛毛通讯录备份 JSON')
+    }
+    let added = 0
+    for (const item of incoming) {
+      if (!item || typeof item.name !== 'string' || !item.name.trim()) continue
+      const exists = savedDirectory.value.some(
+        (p) => p.name.trim().toLowerCase() === item.name.trim().toLowerCase(),
+      )
+      if (!exists) {
+        savedDirectory.value.push({
+          id: item.id || makeUid('prof'),
+          name: item.name.trim(),
+          characterName: item.characterName || '',
+          maker: item.maker || '',
+          contacts: Array.isArray(item.contacts) ? item.contacts : [],
+          notes: item.notes || '',
+          updatedAt: item.updatedAt || Date.now(),
+        })
+        added++
+      }
+    }
+    return added
+  }
+
   // --- Session Snapshot Export / Import / Restore ---
   function exportSessionJson(): string {
     const snapshot = buildSessionSnapshot({
@@ -737,17 +774,35 @@ export function useFurSelect() {
 
   async function hydratePreviews(items: PhotoItem[]) {
     const rawTasks: PhotoItem[] = []
+    const exifTasks: PhotoItem[] = []
 
     for (const item of items) {
       if (item.jpgFile) {
         item.previewUrl = URL.createObjectURL(item.jpgFile)
         item.previewSource = 'jpg'
         item.previewStatus = 'ready'
+        exifTasks.push(item)
       } else if (item.rawFiles.length > 0) {
         item.previewStatus = 'loading'
         rawTasks.push(item)
+        exifTasks.push(item)
       }
     }
+
+    // Lightly read first 64KB EXIF shutter timestamps & camera models (prevents SD copy/LR export timestamp bugs!)
+    void (async () => {
+      for (let i = 0; i < exifTasks.length; i++) {
+        const item = exifTasks[i]
+        const targetBlob = item.jpgFile ?? item.rawFiles[0]
+        if (!targetBlob) continue
+        const exif = await readExifMetaFromFile(targetBlob)
+        if (exif.dateTakenMs) item.lastModified = exif.dateTakenMs
+        if (exif.cameraModel) item.cameraModel = exif.cameraModel
+        if ((i + 1) % 8 === 0) {
+          await new Promise((r) => setTimeout(r, 0))
+        }
+      }
+    })()
 
     rawExtractProgress.done = 0
     rawExtractProgress.total = rawTasks.length
@@ -1100,6 +1155,8 @@ export function useFurSelect() {
     saveGroupToDirectory,
     applyProfileToGroup,
     removeProfileFromDirectory,
+    exportDirectoryJson,
+    importDirectoryJson,
     exportSessionJson,
     importSessionJson,
     restoreFromSnapshot,

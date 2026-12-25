@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { Camera, Globe, Home, ShieldCheck } from 'lucide-vue-next'
+import {
+  Backpack,
+  Camera,
+  Crop,
+  Globe,
+  Home,
+  MessageSquareText,
+  ShieldCheck,
+} from 'lucide-vue-next'
 import { useLocale } from '../i18n'
 
-export type AppView = 'home' | 'furselect'
+export type AppView = 'home' | 'furselect' | 'pawtalk' | 'furavatar' | 'furpack'
 
 defineProps<{
   activeView: AppView
@@ -13,15 +21,23 @@ const emit = defineEmits<{
 }>()
 
 const { t, toggleLocale, isZh } = useLocale()
+
+const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }> = [
+  { id: 'home', icon: Home, zh: '首页', en: 'Home' },
+  { id: 'furselect', icon: Camera, zh: '毛选片', en: 'FurSelect' },
+  { id: 'pawtalk', icon: MessageSquareText, zh: '毛爪板', en: 'PawTalk' },
+  { id: 'furavatar', icon: Crop, zh: '护耳头像', en: 'FurAvatar' },
+  { id: 'furpack', icon: Backpack, zh: '出毛清单', en: 'FurPack' },
+]
 </script>
 
 <template>
   <header class="sticky top-0 z-30 border-b border-stone-200/80 bg-[#faf8f4]/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
       <!-- Brand Logo -->
       <button
         type="button"
-        class="flex items-center gap-2.5 text-left group cursor-pointer"
+        class="flex items-center gap-2 text-left group cursor-pointer shrink-0"
         @click="emit('navigate', 'home')"
       >
         <div
@@ -40,54 +56,44 @@ const { t, toggleLocale, isZh } = useLocale()
             />
           </svg>
         </div>
-        <div class="leading-tight">
+        <div class="leading-tight hidden md:block">
           <div class="flex items-center gap-1.5">
             <span class="font-extrabold text-base tracking-tight text-stone-900">FurKit</span>
-            <span class="hidden sm:inline text-xs font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
-              {{ t('毛毛工具箱', 'Furry Toolbox') }}
+            <span class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
+              {{ t('毛毛工具箱', 'Toolbox') }}
             </span>
           </div>
-          <p class="text-[11px] text-stone-500 hidden sm:block">
-            {{ t('免费 · 开源 · 浏览器本地优先', 'Free · Open Source · Local-First') }}
+          <p class="text-[11px] text-stone-500">
+            {{ t('免费 · 开源 · 本地优先', 'Free · Open Source') }}
           </p>
         </div>
       </button>
 
-      <!-- Navigation Pills -->
-      <nav class="flex items-center gap-1.5 bg-stone-200/60 p-1 rounded-xl">
+      <!-- Navigation Pills (horizontally scrollable on tiny phones) -->
+      <nav class="flex items-center gap-1 bg-stone-200/65 p-1 rounded-xl overflow-x-auto max-w-full">
         <button
+          v-for="item in navItems"
+          :key="item.id"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap"
           :class="
-            activeView === 'home'
-              ? 'bg-white text-stone-900 shadow-xs'
+            activeView === item.id
+              ? item.id === 'furselect'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-white text-stone-900 shadow-xs'
               : 'text-stone-600 hover:text-stone-900'
           "
-          @click="emit('navigate', 'home')"
+          @click="emit('navigate', item.id)"
         >
-          <Home class="w-3.5 h-3.5" />
-          {{ t('工具箱', 'Toolbox') }}
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
-          :class="
-            activeView === 'furselect'
-              ? 'bg-amber-600 text-white shadow-xs'
-              : 'text-stone-700 hover:text-stone-900'
-          "
-          @click="emit('navigate', 'furselect')"
-        >
-          <Camera class="w-3.5 h-3.5" />
-          {{ t('毛选片 FurSelect', 'FurSelect') }}
+          <component :is="item.icon" class="w-3.5 h-3.5 shrink-0" />
+          {{ t(item.zh, item.en) }}
         </button>
       </nav>
 
       <!-- Right Actions -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 shrink-0">
         <span
-          class="hidden md:inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full"
+          class="hidden xl:inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full"
         >
           <ShieldCheck class="w-3.5 h-3.5" />
           {{ t('零上传隐私安全', '100% Local') }}
