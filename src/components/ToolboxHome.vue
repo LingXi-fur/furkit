@@ -32,21 +32,32 @@ const liveTools: Array<{
   titleEn: string
   descZh: string
   descEn: string
-  highlight?: boolean
 }> = [
   {
     id: 'furselect',
-    code: 'FurSelect v0.4',
+    code: 'FurSelect',
     icon: Camera,
     iconClass: 'bg-amber-500 text-white',
     borderClass: 'border-2 border-amber-400 shadow-sm',
     titleZh: '毛选片 · FurSelect',
     titleEn: 'FurSelect · Proofing & Delivery',
     descZh:
-      '几百张混拍按毛毛自动视觉分组、EXIF 真实时间读取、JPG+RAW 配对与内嵌预览、兽聚捞毛寻人拼图、批量全展选片表 ZIP、Lightroom .XMP 关键词星标与返图署名。',
+      '几百张混拍按毛毛自动视觉分组、EXIF 真实时间、JPG+RAW 配对与内嵌预览、兽聚捞毛寻人拼图、批量全展选片表 ZIP、Lightroom .XMP 关键词星标与返图署名。',
     descEn:
-      'Auto visual fursuit grouping, EXIF capture timestamps, JPG+RAW pairing, Find-Fursuiter collages, batch proof sheets, Lightroom .XMP sidecars & delivery credits.',
-    highlight: true,
+      '4-zone visual fursuit auto-grouping, EXIF timestamps, JPG+RAW pairing, Find-Fursuiter collages, batch contact sheets, Lightroom .XMP sidecars & delivery credits.',
+  },
+  {
+    id: 'furref',
+    code: 'FurRef',
+    icon: Palette,
+    iconClass: 'bg-rose-600 text-white',
+    borderClass: 'border border-stone-200 hover:border-rose-400',
+    titleZh: '兽设说明书 · FurRef',
+    titleEn: 'FurRef · Fursona Ref Sheet',
+    descZh:
+      '点图精准吸色 + 一键提取主毛色板，在设图上插编号图钉标注异瞳与左右不对称提醒，导出 2400px 画师直用高清约稿说明图与纯文字约稿单。',
+    descEn:
+      'Click-to-sample eyedropper, auto palette extraction, numbered detail pins with asymmetry warnings, and 2400px artist-ready PNG export + text brief.',
   },
   {
     id: 'pawtalk',
@@ -59,7 +70,20 @@ const liveTools: Array<{
     descZh:
       '专为戴兽爪操作设计的离线超大按钮交流板：可合影、请勿摸头、太热要休息，支持中/英/日切换、语音播报、自定义短语与全屏电子兽名牌。',
     descEn:
-      'Paw-friendly offline fullscreen message buttons with CN/EN/JP toggle, speech synthesis, custom phrases, and digital con interaction badge.',
+      'Paw-friendly offline fullscreen message buttons in CN/EN/JP with speech readout, custom phrases, and digital con interaction badge.',
+  },
+  {
+    id: 'furprint',
+    code: 'FurPrint',
+    icon: Gift,
+    iconClass: 'bg-violet-600 text-white',
+    borderClass: 'border border-stone-200 hover:border-violet-400',
+    titleZh: '无料制作工坊 · FurPrint',
+    titleEn: 'FurPrint · Con Freebie Studio',
+    descZh:
+      '免 PS 精准毫米级 A4 自动满排：58/75/44mm 圆形吧唧（含卷边出血）、90×54 名片、54×86 小卡、明信片与贴纸多图混拼，自带裁切线、50mm 实寸标尺与 300DPI/PDF 导出。',
+    descEn:
+      'Millimeter-accurate 300 DPI A4 imposition for round badges (with wrap bleed), calling cards, photocards & stickers with crop marks, 50mm ruler & PDF print.',
   },
   {
     id: 'furavatar',
@@ -70,9 +94,9 @@ const liveTools: Array<{
     titleZh: '护耳头像裁剪器 · FurAvatar',
     titleEn: 'FurAvatar · Ear-Safe Cropper',
     descZh:
-      '同时预览 QQ/B站正圆、微信圆角与挂件安全圈；缩小自动启用「同图虚化无缝补边」，再也不用担心把高耳朵和龙角切掉，一键导出 1024px 高清图。',
+      '同时预览 QQ/B站正圆、微信圆角与挂件安全圈；缩小自动启用「同图虚化无缝补边」，完整保住高兽耳与龙角，一键导出 1024px 高清头像。',
     descEn:
-      'Preview circle, squircle & frame-safe rings at once with automatic blurred backdrop padding when zooming out to save tall ears and horns.',
+      'Preview circle, squircle & frame-safe rings together with automatic blurred backdrop padding to save tall ears and horns.',
   },
   {
     id: 'furpack',
@@ -86,33 +110,6 @@ const liveTools: Array<{
       '按全装/半装/一日展/跨城过夜/毛摄包/毛保包自动生成打勾清单，出发前检查毛爪、风扇、排梳、消毒喷雾与电池，支持自定义与文字导出。',
     descEn:
       'Smart packing checklists for fullsuit/partial, overnight cons, photography & handler kits with saved progress and text export.',
-  },
-]
-
-const upcomingTools = [
-  {
-    id: 'furref',
-    code: 'FurRef',
-    icon: Palette,
-    color: 'bg-rose-50 text-rose-700 border-rose-200/70',
-    titleZh: '兽设说明书生成器',
-    titleEn: 'Fursona Ref Sheet Builder',
-    descZh: '吸取设图毛色瞳色生成色卡，标注异瞳、花纹与左右对称提醒，导出高清约稿说明卡。',
-    descEn: 'Extract fur/eye palettes, annotate markings & asymmetry, and export crisp commission ref sheets.',
-    stageZh: '下一阶段 · 规划中',
-    stageEn: 'Up Next',
-  },
-  {
-    id: 'furprint',
-    code: 'FurPrint',
-    icon: Gift,
-    color: 'bg-violet-50 text-violet-700 border-violet-200/70',
-    titleZh: '兽聚无料制作工坊',
-    titleEn: 'Con Freebie Print Studio',
-    descZh: '圆形徽章、兽名牌、贴纸 A4 自动拼版，自带出血线与裁切线 PDF 导出，免 PS 排版。',
-    descEn: 'Auto-impose badges, name tags & stickers onto A4 PDFs with bleed & crop marks.',
-    stageZh: '欢迎 PR 共建',
-    stageEn: 'Open for PRs',
   },
 ]
 </script>
@@ -132,7 +129,7 @@ const upcomingTools = [
         <div class="lg:col-span-7 space-y-5">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5" />
-            {{ t('开源 · 永久免费 · 无广告 · 4 大工具已上线', 'Open Source · Free Forever · 4 Live Tools') }}
+            {{ t('FurKit v1.0 完整版 · 全部 6 大工具上线 · 离线可用', 'FurKit v1.0 · All 6 Tools Live · Offline PWA') }}
           </div>
 
           <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.14]">
@@ -142,8 +139,8 @@ const upcomingTools = [
           <p class="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-2xl">
             {{
               t(
-                '为 Furry 兽圈打造的本地优先开源工具集合：所有图片、RAW 原片与个人记录仅保存在你的浏览器本地，绝不上传任何服务器。已上线毛选片（自动视觉分毛 + 捞毛拼图 + Lightroom 联动）、毛爪大字板、护耳头像裁剪与出毛清单！',
-                'A local-first open-source toolbox crafted for the furry community. Zero uploads — everything runs strictly in your browser. Includes FurSelect, PawTalk, FurAvatar, and FurPack.',
+                '为 Furry 兽圈打造的本地优先开源工具箱：毛选片（自动视觉分毛 + 捞毛拼图 + Lightroom 联动）、兽设说明书、毛爪大字板、无料 A4 拼版工坊、护耳头像裁剪器与出毛检查清单全部上线！100% 浏览器本地运行，零上传保护兽设与原片隐私。',
+                'A complete local-first open-source toolbox for the furry community: FurSelect, FurRef, PawTalk, FurPrint, FurAvatar, and FurPack — all running 100% offline in your browser with zero uploads.',
               )
             }}
           </p>
@@ -155,16 +152,24 @@ const upcomingTools = [
               @click="emit('navigate', 'furselect')"
             >
               <Camera class="w-5 h-5" />
-              {{ t('立即使用 · 毛选片 FurSelect', 'Launch FurSelect Now') }}
+              {{ t('打开毛选片 FurSelect', 'Launch FurSelect') }}
               <ArrowRight class="w-4 h-4" />
             </button>
 
             <button
               type="button"
               class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm transition cursor-pointer"
-              @click="emit('navigate', 'pawtalk')"
+              @click="emit('navigate', 'furref')"
             >
-              🐺 {{ t('打开毛爪大字板', 'Open PawTalk') }}
+              🎨 {{ t('做兽设说明书', 'Build Ref Sheet') }}
+            </button>
+
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 font-bold text-sm transition cursor-pointer"
+              @click="emit('navigate', 'furprint')"
+            >
+              🎁 {{ t('无料 A4 拼版', 'Print Freebies') }}
             </button>
           </div>
 
@@ -175,7 +180,7 @@ const upcomingTools = [
             </div>
             <div class="flex items-center gap-1.5">
               <Zap class="w-4 h-4 text-amber-400 shrink-0" />
-              <span>{{ t('支持手机主屏离线', 'Mobile & Offline') }}</span>
+              <span>{{ t('PWA 展馆离线可用', 'Offline Con PWA') }}</span>
             </div>
             <div class="flex items-center gap-1.5">
               <Heart class="w-4 h-4 text-rose-400 shrink-0" />
@@ -184,35 +189,35 @@ const upcomingTools = [
           </div>
         </div>
 
-        <!-- Featured FurSelect v0.4 Highlight Card -->
+        <!-- Flagship Quick Highlights -->
         <div class="lg:col-span-5">
           <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5 sm:p-6 space-y-4">
             <div class="flex items-center justify-between">
               <span class="inline-flex items-center gap-2 text-sm font-bold text-white">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                🐾 {{ t('王牌工具 · 毛选片 FurSelect', 'Flagship · FurSelect') }}
+                🐾 {{ t('6 大工具覆盖拍毛 / 出毛 / 约稿全场景', '6 Tools for Con, Art & Photography') }}
               </span>
               <span class="text-[11px] font-mono text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">
-                v0.4
+                v1.0
               </span>
             </div>
 
             <ul class="space-y-2.5 text-xs sm:text-sm text-zinc-300">
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('✨ 4 分区本地视觉自动按毛毛分组（耳冠/面部/领饰/服装）+ EXIF 真实快门时间 + 一键「找同只毛」', '✨ 4-zone local visual auto-grouping (ears/face/collar/body) + EXIF shutter timestamps + Find Similar') }}</span>
+                <span>{{ t('毛摄刚需：4 分区视觉自动分毛、捞毛寻人拼图、JPG+RAW 内嵌预览与 Lightroom .XMP 关键词星标', 'Photographers: 4-zone visual auto-grouping, Find-Fursuiter posters, RAW previews & Lightroom .XMP') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
-                <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('专治找不到社媒账号：一键生成带 A/B/C 编号的兽聚捞毛寻人拼图、平台配文与可备份毛毛通讯录', 'Find missing fursuiters: A/B/C collage posters, social captions & exportable local contact book') }}</span>
+                <CheckCircle2 class="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span>{{ t('约稿刚需：点图吸色板、左右不对称红点图钉标注、导出 2400px 画师直用高清兽设说明书', 'Commissions: click eyedropper palette, asymmetry pins & 2400px artist-ready reference sheets') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
-                <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('Lightroom Classic 无缝联动：导出 .XMP 毛毛关键词与星标侧车、一键批量导出全展各毛选片表 ZIP', 'Lightroom Classic sync: .XMP keyword/star sidecars & batch contact-sheet ZIP for all fursuiters') }}</span>
+                <CheckCircle2 class="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
+                <span>{{ t('无料刚需：58/75mm 吧唧（含卷边出血）、名片/透卡/贴纸 300 DPI A4 一键混拼打印', 'Freebies: 58/75mm round badges with wrap bleed, cards & stickers imposed onto 300 DPI A4') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
-                <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('支持 JPG+RAW 自动配对、纯 RAW 内嵌预览提取、QQ 中文回复解析与返图署名卡片', 'JPG+RAW pairing, embedded RAW previews, QQ reply parser & delivery credit cards') }}</span>
+                <CheckCircle2 class="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <span>{{ t('出毛刚需：三语语音毛爪大字板 + 电子兽名牌、护耳虚化补边头像裁剪、防漏带行李清单', 'Fursuiting: CN/EN/JP PawTalk billboard & badge, ear-safe avatar cropper & smart packing list') }}</span>
               </li>
             </ul>
 
@@ -229,24 +234,23 @@ const upcomingTools = [
       </div>
     </section>
 
-    <!-- All Tools Grid -->
+    <!-- All 6 Live Tools Grid -->
     <section class="space-y-5">
       <div>
         <h2 class="text-xl sm:text-2xl font-extrabold text-stone-900">
-          {{ t('FurKit 工具箱 · 打开即用', 'FurKit Tools · Ready to Use') }}
+          {{ t('FurKit 全套工具箱 · 全部已上线', 'Complete FurKit Toolbox · All 6 Live') }}
         </h2>
         <p class="text-sm text-stone-600 mt-1">
           {{
             t(
-              '目前 4 款高频实用工具全部上线可用，手机可「添加到主屏幕」离线使用；后续工具欢迎在 GitHub 一起共建！',
-              '4 practical tools live now — add to your phone home screen for offline con use. PRs welcome on GitHub!',
+              '永久免费、无需登录、纯前端本地计算；手机可「添加到主屏幕」在兽聚场馆无网使用，欢迎在 GitHub 点 Star 或提 PR！',
+              'Free forever, no account needed, 100% browser-local with offline PWA caching. Stars & PRs welcome on GitHub!',
             )
           }}
         </p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <!-- Live Tool Cards -->
         <button
           v-for="tool in liveTools"
           :key="tool.id"
@@ -279,37 +283,6 @@ const upcomingTools = [
             <ArrowRight class="w-4 h-4 group-hover:translate-x-1 transition" />
           </div>
         </button>
-
-        <!-- Upcoming Roadmap Tool Cards -->
-        <div
-          v-for="tool in upcomingTools"
-          :key="tool.id"
-          class="rounded-2xl bg-white/75 border border-stone-200 p-5 flex flex-col justify-between"
-        >
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="w-11 h-11 rounded-xl border flex items-center justify-center" :class="tool.color">
-                <component :is="tool.icon" class="w-5 h-5" />
-              </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600">
-                {{ t(tool.stageZh, tool.stageEn) }}
-              </span>
-            </div>
-            <div>
-              <h3 class="text-base font-bold text-stone-900">
-                {{ t(tool.titleZh, tool.titleEn) }}
-                <span class="ml-1 font-mono text-xs font-medium text-stone-400">{{ tool.code }}</span>
-              </h3>
-              <p class="text-xs sm:text-sm text-stone-600 mt-1 leading-relaxed">
-                {{ t(tool.descZh, tool.descEn) }}
-              </p>
-            </div>
-          </div>
-
-          <div class="mt-4 pt-3 border-t border-stone-100 text-[11px] text-stone-400 font-medium">
-            {{ t('欢迎在 GitHub Discussions / PR 一起共建模板与功能', 'Contributions & templates welcome on GitHub') }}
-          </div>
-        </div>
       </div>
     </section>
   </main>

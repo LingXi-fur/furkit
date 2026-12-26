@@ -3,14 +3,23 @@ import {
   Backpack,
   Camera,
   Crop,
+  Gift,
   Globe,
   Home,
   MessageSquareText,
+  Palette,
   ShieldCheck,
 } from 'lucide-vue-next'
 import { useLocale } from '../i18n'
 
-export type AppView = 'home' | 'furselect' | 'pawtalk' | 'furavatar' | 'furpack'
+export type AppView =
+  | 'home'
+  | 'furselect'
+  | 'furref'
+  | 'pawtalk'
+  | 'furprint'
+  | 'furavatar'
+  | 'furpack'
 
 defineProps<{
   activeView: AppView
@@ -25,7 +34,9 @@ const { t, toggleLocale, isZh } = useLocale()
 const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }> = [
   { id: 'home', icon: Home, zh: '首页', en: 'Home' },
   { id: 'furselect', icon: Camera, zh: '毛选片', en: 'FurSelect' },
+  { id: 'furref', icon: Palette, zh: '兽设卡', en: 'FurRef' },
   { id: 'pawtalk', icon: MessageSquareText, zh: '毛爪板', en: 'PawTalk' },
+  { id: 'furprint', icon: Gift, zh: '无料拼版', en: 'FurPrint' },
   { id: 'furavatar', icon: Crop, zh: '护耳头像', en: 'FurAvatar' },
   { id: 'furpack', icon: Backpack, zh: '出毛清单', en: 'FurPack' },
 ]
@@ -56,26 +67,26 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
             />
           </svg>
         </div>
-        <div class="leading-tight hidden md:block">
+        <div class="leading-tight hidden lg:block">
           <div class="flex items-center gap-1.5">
             <span class="font-extrabold text-base tracking-tight text-stone-900">FurKit</span>
             <span class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
-              {{ t('毛毛工具箱', 'Toolbox') }}
+              v1.0
             </span>
           </div>
           <p class="text-[11px] text-stone-500">
-            {{ t('免费 · 开源 · 本地优先', 'Free · Open Source') }}
+            {{ t('毛毛工具箱 · 离线可用', 'Furry Toolbox · Offline') }}
           </p>
         </div>
       </button>
 
-      <!-- Navigation Pills (horizontally scrollable on tiny phones) -->
+      <!-- Navigation Pills -->
       <nav class="flex items-center gap-1 bg-stone-200/65 p-1 rounded-xl overflow-x-auto max-w-full">
         <button
           v-for="item in navItems"
           :key="item.id"
           type="button"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap"
           :class="
             activeView === item.id
               ? item.id === 'furselect'
@@ -96,7 +107,7 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
           class="hidden xl:inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full"
         >
           <ShieldCheck class="w-3.5 h-3.5" />
-          {{ t('零上传隐私安全', '100% Local') }}
+          {{ t('100% 本地', 'Local-Only') }}
         </span>
 
         <button

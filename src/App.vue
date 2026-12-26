@@ -1,16 +1,39 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import AppHeader, { type AppView } from './components/AppHeader.vue'
 import ToolboxHome from './components/ToolboxHome.vue'
-import FurSelectWorkspace from './modules/furselect/components/FurSelectWorkspace.vue'
-import PawTalkWorkspace from './modules/pawtalk/PawTalkWorkspace.vue'
-import FurAvatarWorkspace from './modules/furavatar/FurAvatarWorkspace.vue'
-import FurPackWorkspace from './modules/furpack/FurPackWorkspace.vue'
 import { useLocale } from './i18n'
+
+const FurSelectWorkspace = defineAsyncComponent(
+  () => import('./modules/furselect/components/FurSelectWorkspace.vue'),
+)
+const FurRefWorkspace = defineAsyncComponent(
+  () => import('./modules/furref/FurRefWorkspace.vue'),
+)
+const PawTalkWorkspace = defineAsyncComponent(
+  () => import('./modules/pawtalk/PawTalkWorkspace.vue'),
+)
+const FurPrintWorkspace = defineAsyncComponent(
+  () => import('./modules/furprint/FurPrintWorkspace.vue'),
+)
+const FurAvatarWorkspace = defineAsyncComponent(
+  () => import('./modules/furavatar/FurAvatarWorkspace.vue'),
+)
+const FurPackWorkspace = defineAsyncComponent(
+  () => import('./modules/furpack/FurPackWorkspace.vue'),
+)
 
 const { t } = useLocale()
 
-const VALID_VIEWS: AppView[] = ['home', 'furselect', 'pawtalk', 'furavatar', 'furpack']
+const VALID_VIEWS: AppView[] = [
+  'home',
+  'furselect',
+  'furref',
+  'pawtalk',
+  'furprint',
+  'furavatar',
+  'furpack',
+]
 
 function readHashView(): AppView {
   if (typeof window === 'undefined') return 'home'
@@ -44,7 +67,9 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
     <div class="flex-1">
       <ToolboxHome v-if="activeView === 'home'" @navigate="navigate" />
       <FurSelectWorkspace v-else-if="activeView === 'furselect'" />
+      <FurRefWorkspace v-else-if="activeView === 'furref'" />
       <PawTalkWorkspace v-else-if="activeView === 'pawtalk'" />
+      <FurPrintWorkspace v-else-if="activeView === 'furprint'" />
       <FurAvatarWorkspace v-else-if="activeView === 'furavatar'" />
       <FurPackWorkspace v-else />
     </div>
@@ -52,11 +77,11 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
     <footer class="border-t border-stone-200/80 bg-white/70 mt-12">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
         <p>
-          🐾 <strong class="text-stone-700">FurKit · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
-          — {{ t('永久免费 · MIT 开源 · 所有图片与数据仅在浏览器本地处理', 'Free Forever · MIT Open Source · Local Browser Processing Only') }}
+          🐾 <strong class="text-stone-700">FurKit v1.0 · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
+          — {{ t('全套 6 大工具永久免费 · MIT 开源 · 所有图片与数据仅在浏览器本地处理', 'All 6 tools free forever · MIT Open Source · Local Browser Only') }}
         </p>
         <p>
-          {{ t('支持手机浏览器「添加到主屏幕」离线使用', 'Add to phone Home Screen for offline con use') }}
+          {{ t('已启用 PWA 离线缓存，支持添加到手机主屏幕在展馆无网使用', 'PWA offline cache enabled — add to phone Home Screen for zero-signal con halls') }}
         </p>
       </div>
     </footer>
