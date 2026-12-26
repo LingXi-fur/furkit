@@ -195,9 +195,18 @@ export interface CreditInfo {
   selectedCount?: number
   customTags: string
   extraNote: string
+  /** Optional cloud delivery info (Quark, Baidu, CowTransfer, Google Drive) */
+  deliveryPlatform?: string
+  deliveryLink?: string
+  deliveryCode?: string
 }
 
-export type CreditTemplateId = 'qq-clean' | 'xhs-weibo' | 'bili-elegant' | 'en-global'
+export type CreditTemplateId =
+  | 'qq-clean'
+  | 'xhs-weibo'
+  | 'bili-elegant'
+  | 'en-global'
+  | 'furtrack-tags'
 
 export interface FurSelectSessionSnapshot {
   version: 2

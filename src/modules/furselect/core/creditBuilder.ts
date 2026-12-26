@@ -37,6 +37,13 @@ export const CREDIT_TEMPLATES: CreditTemplateMeta[] = [
     descriptionZh: '适合 Twitter / X / Bluesky / Telegram 国际返图',
     descriptionEn: 'Standard international fursuit credit format',
   },
+  {
+    id: 'furtrack-tags',
+    labelZh: 'FurTrack 国际图库规范标签',
+    labelEn: 'FurTrack Tagging Format',
+    descriptionZh: '自动生成 photographer: / maker: / 活动标签，秒过审核队列',
+    descriptionEn: 'Generates photographer:, maker: & event tags for FurTrack uploads',
+  },
 ]
 
 function clean(val: string | undefined): string {
@@ -60,6 +67,46 @@ export function buildCreditText(info: CreditInfo, templateId: CreditTemplateId):
   const eventName = clean(info.eventName)
   const shootDate = clean(info.shootDate)
   const extraNote = clean(info.extraNote)
+  const deliveryPlatform = clean(info.deliveryPlatform) || '网盘'
+  const deliveryLink = clean(info.deliveryLink)
+  const deliveryCode = clean(info.deliveryCode)
+
+  const formatDeliveryLines = (en = false): string[] => {
+    if (!deliveryLink) return []
+    if (en) {
+      return [
+        `📦 Download (${deliveryPlatform}): ${deliveryLink}${deliveryCode ? ` (Code: ${deliveryCode})` : ''}`,
+      ]
+    }
+    return [
+      `📦 高清原图领取（${deliveryPlatform}）：${deliveryLink}`,
+      ...(deliveryCode ? [`🔑 提取码：${deliveryCode}`] : []),
+    ]
+  }
+
+  if (templateId === 'furtrack-tags') {
+    const slug = (s: string) =>
+      s
+        .replace(/^@+/, '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, '_')
+    const tags: string[] = []
+    if (photographer) tags.push(`photographer:${slug(photographer)}`)
+    if (eventName) tags.push(slug(eventName))
+    if (character) tags.push(slug(character))
+    if (fursuiter && slug(fursuiter) !== slug(character)) tags.push(slug(fursuiter))
+    if (maker) tags.push(`maker:${slug(maker)}`)
+    if (info.customTags.trim()) {
+      for (const extra of info.customTags.split(/[\s,，、#]+/).filter(Boolean)) {
+        tags.push(slug(extra))
+      }
+    }
+    return [
+      '# FurTrack Upload Tags (paste directly into FurTrack tag bar):',
+      tags.filter(Boolean).join(' '),
+    ].join('\n')
+  }
 
   const suiterDisplay =
     fursuiter && character
@@ -79,6 +126,9 @@ export function buildCreditText(info: CreditInfo, templateId: CreditTemplateId):
     } else {
       if (photographer) lines.push(`📷 Photo: ${photographer}`)
       if (editor) lines.push(`🎨 Edit: ${editor}`)
+    }
+    if (deliveryLink) {
+      lines.push('', ...formatDeliveryLines(true))
     }
     if (extraNote) {
       lines.push('')
@@ -105,6 +155,9 @@ export function buildCreditText(info: CreditInfo, templateId: CreditTemplateId):
     } else {
       if (photographer) lines.push(`📸 摄影：${photographer}`)
       if (editor) lines.push(`🎨 后期：${editor}`)
+    }
+    if (deliveryLink) {
+      lines.push('', ...formatDeliveryLines(false))
     }
     if (extraNote) {
       lines.push('')
@@ -135,6 +188,9 @@ export function buildCreditText(info: CreditInfo, templateId: CreditTemplateId):
     if (info.selectedCount && info.selectedCount > 0) {
       lines.push(`🗂️ 数量｜本次精选 ${info.selectedCount} 张`)
     }
+    if (deliveryLink) {
+      lines.push(...formatDeliveryLines(false))
+    }
     if (extraNote) {
       lines.push(`📝 备注｜${extraNote}`)
     }
@@ -156,6 +212,9 @@ export function buildCreditText(info: CreditInfo, templateId: CreditTemplateId):
   }
   if (info.selectedCount && info.selectedCount > 0) {
     lines.push(`本次返图：共 ${info.selectedCount} 张`)
+  }
+  if (deliveryLink) {
+    lines.push('', ...formatDeliveryLines(false))
   }
   if (extraNote) {
     lines.push(`备注：${extraNote}`)

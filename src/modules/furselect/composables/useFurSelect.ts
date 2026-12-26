@@ -270,6 +270,9 @@ export function useFurSelect() {
     shootDate: new Date().toISOString().slice(0, 10),
     customTags: '',
     extraNote: '返图可自由发动态，欢迎艾特我～',
+    deliveryPlatform: '夸克网盘',
+    deliveryLink: '',
+    deliveryCode: '',
   })
 
   // Persist reusable photographer defaults

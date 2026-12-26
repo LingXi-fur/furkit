@@ -119,9 +119,20 @@ async function handleCopyCredit() {
           <input
             v-model="store.creditInfo.eventName"
             type="text"
-            :placeholder="t('例：极兽聚 2026', 'e.g. SuperFurryFusion 2026')"
+            :placeholder="t('例：极兽聚 2026 / 冬兽聚 / 你好兽聚', 'e.g. SuperFurryFusion 2026')"
             class="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm focus:border-amber-500 focus:bg-white focus:outline-none"
           />
+          <div class="flex flex-wrap gap-1 mt-1.5">
+            <button
+              v-for="ev in ['极兽聚 2026', '冬兽聚 2026', '你好兽聚 2026', '万兽吉', '得闲兽聚']"
+              :key="ev"
+              type="button"
+              class="px-2 py-0.5 rounded bg-stone-100 hover:bg-amber-100 text-[10px] font-semibold text-stone-600 hover:text-amber-950 cursor-pointer"
+              @click="store.creditInfo.eventName = ev"
+            >
+              {{ ev }}
+            </button>
+          </div>
         </label>
 
         <label class="block">
@@ -132,6 +143,37 @@ async function handleCopyCredit() {
             class="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm focus:border-amber-500 focus:bg-white focus:outline-none"
           />
         </label>
+      </div>
+
+      <!-- Optional Netdisk Delivery Link + Extraction Code (Quark / Baidu / CowTransfer) -->
+      <div class="rounded-xl bg-stone-50 border border-stone-200/80 p-3.5 space-y-2.5">
+        <span class="block text-xs font-bold text-stone-700">
+          📦 {{ t('附带高清原图网盘交付链接（可选：夸克 / 百度 / 奶牛快传）', 'Cloud Delivery Link (Optional)') }}
+        </span>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <select
+            v-model="store.creditInfo.deliveryPlatform"
+            class="sm:col-span-3 rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs font-semibold text-stone-700"
+          >
+            <option value="夸克网盘">夸克网盘</option>
+            <option value="百度网盘">百度网盘</option>
+            <option value="奶牛快传">奶牛快传</option>
+            <option value="蓝奏云">蓝奏云</option>
+            <option value="Google Drive">Google Drive</option>
+          </select>
+          <input
+            v-model="store.creditInfo.deliveryLink"
+            type="url"
+            :placeholder="t('粘贴网盘分享链接...', 'Paste share URL...')"
+            class="sm:col-span-6 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs focus:border-amber-500 focus:outline-none"
+          />
+          <input
+            v-model="store.creditInfo.deliveryCode"
+            type="text"
+            :placeholder="t('提取码（可选）', 'Code')"
+            class="sm:col-span-3 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-mono focus:border-amber-500 focus:outline-none"
+          />
+        </div>
       </div>
 
       <label class="block">

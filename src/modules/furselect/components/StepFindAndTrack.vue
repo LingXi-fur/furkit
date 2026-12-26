@@ -412,20 +412,36 @@ onUnmounted(() => {
             Yandex 搜图 <ExternalLink class="w-3 h-3" />
           </a>
           <a
-            :href="`https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent((store.creditInfo.eventName || '兽聚') + ' 返图')}`"
+            :href="`https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent((store.creditInfo.eventName || '极兽聚') + ' 捞毛')}`"
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 font-medium transition"
           >
-            小红书搜兽聚返图 <ExternalLink class="w-3 h-3" />
+            小红书搜捞毛/返图 <ExternalLink class="w-3 h-3" />
           </a>
           <a
-            :href="`https://search.bilibili.com/all?keyword=${encodeURIComponent((store.creditInfo.eventName || '兽聚') + ' 返图')}`"
+            :href="`https://search.bilibili.com/all?keyword=${encodeURIComponent((store.creditInfo.eventName || '极兽聚') + ' 返图')}`"
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-medium transition"
           >
             B站搜兽聚返图 <ExternalLink class="w-3 h-3" />
+          </a>
+          <a
+            :href="`https://s.weibo.com/weibo?q=${encodeURIComponent((store.creditInfo.eventName || '极兽聚') + ' 返图')}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 font-medium transition"
+          >
+            微博搜返图广场 <ExternalLink class="w-3 h-3" />
+          </a>
+          <a
+            href="https://www.furtrack.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 font-medium transition"
+          >
+            FurTrack 国际兽装库 <ExternalLink class="w-3 h-3" />
           </a>
         </div>
       </div>

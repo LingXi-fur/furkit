@@ -133,4 +133,32 @@ describe('creditBuilder (返图署名信息生成)', () => {
     expect(text).toContain('Photo & Edit: @星野毛摄')
     expect(text).toContain('#Fursuit')
   })
+
+  it('includes cloud netdisk delivery link & code and generates FurTrack upload tags', () => {
+    const withLink = buildCreditText(
+      {
+        ...baseInfo,
+        deliveryPlatform: '夸克网盘',
+        deliveryLink: 'https://pan.quark.cn/s/example123',
+        deliveryCode: 'FUR8',
+      },
+      'qq-clean',
+    )
+    expect(withLink).toContain('夸克网盘')
+    expect(withLink).toContain('https://pan.quark.cn/s/example123')
+    expect(withLink).toContain('提取码：FUR8')
+
+    const ft = buildCreditText(
+      {
+        ...baseInfo,
+        photographer: '@HoshinoPhoto',
+        maker: 'Fluffy Studio',
+        eventName: 'Super Furry Fusion 2026',
+      },
+      'furtrack-tags',
+    )
+    expect(ft).toContain('photographer:hoshinophoto')
+    expect(ft).toContain('maker:fluffy_studio')
+    expect(ft).toContain('super_furry_fusion_2026')
+  })
 })

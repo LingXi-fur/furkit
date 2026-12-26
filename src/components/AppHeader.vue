@@ -3,6 +3,7 @@ import {
   Backpack,
   Camera,
   Crop,
+  Droplets,
   Gift,
   Globe,
   Home,
@@ -20,6 +21,7 @@ export type AppView =
   | 'furprint'
   | 'furavatar'
   | 'furpack'
+  | 'furcare'
 
 defineProps<{
   activeView: AppView
@@ -39,6 +41,7 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
   { id: 'furprint', icon: Gift, zh: '无料拼版', en: 'FurPrint' },
   { id: 'furavatar', icon: Crop, zh: '护耳头像', en: 'FurAvatar' },
   { id: 'furpack', icon: Backpack, zh: '出毛清单', en: 'FurPack' },
+  { id: 'furcare', icon: Droplets, zh: '养护/毛料', en: 'FurCare' },
 ]
 </script>
 
@@ -71,7 +74,7 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
           <div class="flex items-center gap-1.5">
             <span class="font-extrabold text-base tracking-tight text-stone-900">FurKit</span>
             <span class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
-              v1.0
+              v1.1
             </span>
           </div>
           <p class="text-[11px] text-stone-500">

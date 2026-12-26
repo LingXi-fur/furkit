@@ -22,6 +22,9 @@ const FurAvatarWorkspace = defineAsyncComponent(
 const FurPackWorkspace = defineAsyncComponent(
   () => import('./modules/furpack/FurPackWorkspace.vue'),
 )
+const FurCareWorkspace = defineAsyncComponent(
+  () => import('./modules/furcare/FurCareWorkspace.vue'),
+)
 
 const { t } = useLocale()
 
@@ -33,6 +36,7 @@ const VALID_VIEWS: AppView[] = [
   'furprint',
   'furavatar',
   'furpack',
+  'furcare',
 ]
 
 function readHashView(): AppView {
@@ -71,14 +75,15 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
       <PawTalkWorkspace v-else-if="activeView === 'pawtalk'" />
       <FurPrintWorkspace v-else-if="activeView === 'furprint'" />
       <FurAvatarWorkspace v-else-if="activeView === 'furavatar'" />
-      <FurPackWorkspace v-else />
+      <FurPackWorkspace v-else-if="activeView === 'furpack'" />
+      <FurCareWorkspace v-else />
     </div>
 
     <footer class="border-t border-stone-200/80 bg-white/70 mt-12">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
         <p>
-          🐾 <strong class="text-stone-700">FurKit v1.0 · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
-          — {{ t('全套 6 大工具永久免费 · MIT 开源 · 所有图片与数据仅在浏览器本地处理', 'All 6 tools free forever · MIT Open Source · Local Browser Only') }}
+          🐾 <strong class="text-stone-700">FurKit v1.1 · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
+          — {{ t('全套 7 大工具永久免费 · MIT 开源 · 所有图片与数据仅在浏览器本地处理', 'All 7 tools free forever · MIT Open Source · Local Browser Only') }}
         </p>
         <p>
           {{ t('已启用 PWA 离线缓存，支持添加到手机主屏幕在展馆无网使用', 'PWA offline cache enabled — add to phone Home Screen for zero-signal con halls') }}

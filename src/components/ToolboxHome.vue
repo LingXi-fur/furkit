@@ -4,7 +4,10 @@ import {
   Backpack,
   Camera,
   CheckCircle2,
+  Compass,
   Crop,
+  Droplets,
+  ExternalLink,
   Gift,
   Heart,
   Lock,
@@ -111,6 +114,70 @@ const liveTools: Array<{
     descEn:
       'Smart packing checklists for fullsuit/partial, overnight cons, photography & handler kits with saved progress and text export.',
   },
+  {
+    id: 'furcare',
+    code: 'FurCare',
+    icon: Droplets,
+    iconClass: 'bg-teal-600 text-white',
+    borderClass: 'border border-stone-200 hover:border-teal-400',
+    titleZh: '兽装养护 & 毛料计算 · FurCare',
+    titleEn: 'FurCare · Yardage & Care Guide',
+    descZh:
+      '人造毛料用量与制作成本估算（含毛流花纹损耗与余量）、海绵/3D打印兽头洗护禁忌速查，以及本地出毛保养日记（连续穿戴自动提醒清洗）。',
+    descEn:
+      'Faux-fur yardage & cost estimator, foam/3D-head washing do\'s & don\'ts, and local wear/wash maintenance log.',
+  },
+]
+
+const ecosystemLinks = [
+  {
+    categoryZh: '🗓️ 兽展日历与大型活动',
+    categoryEn: '🗓️ Conventions & Calendars',
+    items: [
+      {
+        name: 'FEC · 兽展日历',
+        url: 'https://www.furrycons.cn/',
+        descZh: '国内最全的兽展/兽聚时间轴与主办方名录，覆盖全国上百场活动',
+        descEn: 'Comprehensive Chinese furry convention calendar & directory',
+      },
+      {
+        name: '极兽聚 / 冬兽聚 (SFF / WFF)',
+        url: 'https://www.furrychina.com/',
+        descZh: '国内头部大型综合兽展与冬季酒店式兽聚官方平台',
+        descEn: 'Super Furry Fusion & Winter Furry Fusion official portal',
+      },
+      {
+        name: '你好兽聚 (Hi Furry)',
+        url: 'https://www.hi-furry.cn/',
+        descZh: '华南地区（广佛）五一与国庆黄金周大型兽展品牌',
+        descEn: 'Major South China furry convention in Guangzhou / Foshan',
+      },
+    ],
+  },
+  {
+    categoryZh: '🔍 国际兽装图库与百科社区',
+    categoryEn: '🔍 Photo Databases & Community',
+    items: [
+      {
+        name: 'FurTrack 国际兽装图库',
+        url: 'https://www.furtrack.com/',
+        descZh: '全球开放式兽装返图检索库，FurSelect 内置一键生成 FurTrack 规范标签',
+        descEn: 'Global crowdsourced fursuit photo & tagging database',
+      },
+      {
+        name: 'WikiFur 中文兽迷百科',
+        url: 'https://zh.wikifur.com/',
+        descZh: '兽圈术语、历史、国内外兽展与文化百科全书',
+        descEn: 'The furry fandom encyclopedia',
+      },
+      {
+        name: 'WildDream 创作站',
+        url: 'https://www.wilddream.net/',
+        descZh: '国内兽迷插画、文学与兽人控原创内容交流社区',
+        descEn: 'Chinese furry art & creative writing community',
+      },
+    ],
+  },
 ]
 </script>
 
@@ -129,7 +196,7 @@ const liveTools: Array<{
         <div class="lg:col-span-7 space-y-5">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5" />
-            {{ t('FurKit v1.0 完整版 · 全部 6 大工具上线 · 离线可用', 'FurKit v1.0 · All 6 Tools Live · Offline PWA') }}
+            {{ t('FurKit v1.1 · 7 大本地工具 + 兽圈生态导航 · 离线可用', 'FurKit v1.1 · 7 Local Tools + Furry Hub · Offline PWA') }}
           </div>
 
           <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.14]">
@@ -283,6 +350,48 @@ const liveTools: Array<{
             <ArrowRight class="w-4 h-4 group-hover:translate-x-1 transition" />
           </div>
         </button>
+      </div>
+    </section>
+
+    <!-- Curated Furry Community & Con Ecosystem Directory -->
+    <section class="space-y-5">
+      <div class="flex items-center gap-2">
+        <Compass class="w-5 h-5 text-amber-600" />
+        <h2 class="text-xl sm:text-2xl font-extrabold text-stone-900">
+          {{ t('兽圈实用生态导航', 'Furry Community & Con Directory') }}
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div
+          v-for="cat in ecosystemLinks"
+          :key="cat.categoryZh"
+          class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs space-y-3"
+        >
+          <h3 class="text-sm font-extrabold text-stone-800">
+            {{ t(cat.categoryZh, cat.categoryEn) }}
+          </h3>
+          <div class="space-y-2">
+            <a
+              v-for="site in cat.items"
+              :key="site.url"
+              :href="site.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group flex items-start justify-between gap-3 p-3 rounded-xl bg-stone-50/80 hover:bg-amber-50/70 border border-stone-200/70 hover:border-amber-300 transition"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-stone-900 group-hover:text-amber-800 transition">
+                  {{ site.name }}
+                </p>
+                <p class="text-xs text-stone-500 mt-0.5 leading-relaxed">
+                  {{ t(site.descZh, site.descEn) }}
+                </p>
+              </div>
+              <ExternalLink class="w-4 h-4 text-stone-400 group-hover:text-amber-600 shrink-0 mt-0.5" />
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
