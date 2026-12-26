@@ -238,6 +238,24 @@ const filteredTools = computed(() =>
 
 const ecosystemLinks = [
   {
+    categoryZh: '✨ 同作者 Furry 开源创意姊妹项目',
+    categoryEn: '✨ Sister Open-Source Furry Projects',
+    items: [
+      {
+        name: '🎙️ PawTuber · 毛爪桌宠 & OBS 直播挂件',
+        url: 'https://lingxi-fur.github.io/pawtuber/',
+        descZh: '6 物种矢量捏脸 Bongo 桌宠、鼻子可 Boop、本地麦克风声控开口、OBS 纯透明挂件与 6 表情贴纸包',
+        descEn: 'Interactive 6-species Bongo fursona, boopable nose, local mic sync & transparent OBS PNGTuber overlay',
+      },
+      {
+        name: '🃏 FurDex · 兽设 3D 镭射集换闪卡工坊',
+        url: 'https://lingxi-fur.github.io/furdex/',
+        descZh: '鼠标 3D 倾斜彩虹全息双面闪卡、兽设基因融合抽卡、300 DPI 63×88mm 实体闪卡 PNG 与 WebM 扫光动图录制',
+        descEn: '3D holographic double-sided fursona TCG cards, gene fusion gacha, 300 DPI print PNG & WebM recorder',
+      },
+    ],
+  },
+  {
     categoryZh: '🗓️ 兽展日历与大型活动',
     categoryEn: '🗓️ Conventions & Calendars',
     items: [
@@ -488,7 +506,7 @@ const ecosystemLinks = [
         </h2>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div
           v-for="cat in ecosystemLinks"
           :key="cat.categoryZh"
