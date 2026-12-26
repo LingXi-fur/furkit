@@ -272,10 +272,16 @@ const ecosystemLinks = [
         descEn: 'Zero-dependency 12 kB pixel fursona studio with native transparent GIF89a, photo-to-pixel & Perler blueprints',
       },
       {
+        name: '🧬 FurSoul · 兽魂图谱测试 & 破冰转盘',
+        url: 'https://lingxi-fur.github.io/fursoul/',
+        descZh: '零依赖 16 型兽魂测试、双人 CP 契合度、1080p 鉴定海报导出、毛摄拍毛 Pose 霓虹转盘与兽设灵感盲盒',
+        descEn: 'Zero-dependency 16-species furry quiz, dual CP compatibility, 1080p PNG posters & furcon pose spin wheel',
+      },
+      {
         name: '🌐 LingXi 开源总站 & 统一许愿中心',
         url: 'https://lingxi-fur.github.io/',
-        descZh: '一站直达全部 6 大免费开源 Furry 网站，免登录即可生成反馈单与新功能许愿',
-        descEn: 'Unified portal & feedback hub for all 6 free open-source Furry web apps',
+        descZh: '一站直达全部 7 大免费开源 Furry 网站，免登录即可生成反馈单与新功能许愿',
+        descEn: 'Unified portal & feedback hub for all 7 free open-source Furry web apps',
       },
     ],
   },
