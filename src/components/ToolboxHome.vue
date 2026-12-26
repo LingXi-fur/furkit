@@ -4,10 +4,12 @@ import {
   Backpack,
   Camera,
   CheckCircle2,
+  ClipboardList,
   Compass,
   Crop,
   Droplets,
   ExternalLink,
+  Frame,
   Gift,
   Heart,
   Lock,
@@ -45,9 +47,35 @@ const liveTools: Array<{
     titleZh: '毛选片 · FurSelect',
     titleEn: 'FurSelect · Proofing & Delivery',
     descZh:
-      '几百张混拍按毛毛自动视觉分组、EXIF 真实时间、JPG+RAW 配对与内嵌预览、兽聚捞毛寻人拼图、批量全展选片表 ZIP、Lightroom .XMP 关键词星标与返图署名。',
+      '几百张混拍按毛毛自动视觉分组、灯箱双图并排挑连拍 (C)、EXIF 真实时间、JPG+RAW 配对预览、兽聚捞毛寻人拼图、批量选片表 ZIP 与 Lightroom .XMP。',
     descEn:
-      '4-zone visual fursuit auto-grouping, EXIF timestamps, JPG+RAW pairing, Find-Fursuiter collages, batch contact sheets, Lightroom .XMP sidecars & delivery credits.',
+      '4-zone visual fursuit auto-grouping, 2-up burst compare (C), EXIF timestamps, JPG+RAW pairing, Find-Fursuiter collages & Lightroom .XMP sidecars.',
+  },
+  {
+    id: 'furframe',
+    code: 'FurFrame',
+    icon: Frame,
+    iconClass: 'bg-indigo-600 text-white',
+    borderClass: 'border border-stone-200 hover:border-indigo-400',
+    titleZh: '画框防盗工坊 · FurFrame',
+    titleEn: 'FurFrame · Gallery & Shield',
+    descZh:
+      '自动读取相机 EXIF 生成徕卡白边/暗房黑边/拍立得返图画框，支持设图全图防盗水印、轻度防AI像素扰动与批量 ZIP 导出，同时 100% 剥离 GPS 隐私元数据。',
+    descEn:
+      'Auto-EXIF Leica/darkroom/polaroid frames, diagonal anti-steal watermarks, subtle anti-AI perturbation, batch ZIP & 100% GPS/EXIF scrubbing.',
+  },
+  {
+    id: 'furcomm',
+    code: 'FurComm',
+    icon: ClipboardList,
+    iconClass: 'bg-amber-700 text-white',
+    borderClass: 'border border-stone-200 hover:border-amber-500',
+    titleZh: '约拍/约稿排单 · FurComm',
+    titleEn: 'FurComm · Queue & Quote',
+    descZh:
+      '毛摄/画师/装师纯本地排单看板：一键生成隐私打码「1080px 排单进度公示长图 PNG」、智能计算加急与商用买断报价、一键复制防鸽约单确认函。',
+    descEn:
+      'Local commission & shoot queue tracker with 1080px privacy-masked PNG progress posters, transparent quote builder & anti-flaking terms.',
   },
   {
     id: 'furref',
@@ -196,7 +224,7 @@ const ecosystemLinks = [
         <div class="lg:col-span-7 space-y-5">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5" />
-            {{ t('FurKit v1.1 · 7 大本地工具 + 兽圈生态导航 · 离线可用', 'FurKit v1.1 · 7 Local Tools + Furry Hub · Offline PWA') }}
+            {{ t('FurKit v1.2 · 9 大本地工具 + 兽圈生态导航 · 离线可用', 'FurKit v1.2 · 9 Local Tools + Furry Hub · Offline PWA') }}
           </div>
 
           <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.14]">
@@ -206,8 +234,8 @@ const ecosystemLinks = [
           <p class="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-2xl">
             {{
               t(
-                '为 Furry 兽圈打造的本地优先开源工具箱：毛选片（自动视觉分毛 + 捞毛拼图 + Lightroom 联动）、兽设说明书、毛爪大字板、无料 A4 拼版工坊、护耳头像裁剪器与出毛检查清单全部上线！100% 浏览器本地运行，零上传保护兽设与原片隐私。',
-                'A complete local-first open-source toolbox for the furry community: FurSelect, FurRef, PawTalk, FurPrint, FurAvatar, and FurPack — all running 100% offline in your browser with zero uploads.',
+                '为 Furry 兽圈打造的本地优先开源工具箱：毛选片（视觉分毛 + 双图连拍对比 + 捞毛拼图 + LR 联动）、徕卡画框防盗、约拍约稿排单、兽设说明书、毛爪大字板、无料拼版、护耳头像、出毛清单与兽装养护全套 9 大工具上线！100% 浏览器本地运行，零上传保护隐私。',
+                'A complete local-first open-source toolbox for the furry community: 9 offline-ready tools covering fursuit proofing, gallery framing, commission queues, ref sheets, con freebies & suit care — zero server uploads.',
               )
             }}
           </p>
@@ -262,29 +290,29 @@ const ecosystemLinks = [
             <div class="flex items-center justify-between">
               <span class="inline-flex items-center gap-2 text-sm font-bold text-white">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                🐾 {{ t('7 大工具覆盖拍毛 / 约稿 / 养护全场景', '7 Tools for Con, Art, Suit & Care') }}
+                🐾 {{ t('9 大工具覆盖拍毛 / 防盗 / 约单 / 养护全场景', '9 Tools for Photo, Shield, Queue & Con') }}
               </span>
               <span class="text-[11px] font-mono text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">
-                v1.1
+                v1.2
               </span>
             </div>
 
             <ul class="space-y-2.5 text-xs sm:text-sm text-zinc-300">
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{{ t('毛摄刚需：4 分区视觉自动分毛、捞毛寻人拼图、JPG+RAW 内嵌预览与 Lightroom .XMP 关键词星标', 'Photographers: 4-zone visual auto-grouping, Find-Fursuiter posters, RAW previews & Lightroom .XMP') }}</span>
+                <span>{{ t('毛摄全链路：4 分区自动分毛、双图并排挑连拍、捞毛拼图、RAW 预览、LR .XMP 与自动 EXIF 徕卡返图画框', 'Photographers: 4-zone auto-grouping, 2-up compare, Find-Fursuiter posters, RAW previews, .XMP & Leica frames') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
-                <CheckCircle2 class="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                <span>{{ t('约稿刚需：点图吸色板、左右不对称红点图钉标注、导出 2400px 画师直用高清兽设说明书', 'Commissions: click eyedropper palette, asymmetry pins & 2400px artist-ready reference sheets') }}</span>
+                <CheckCircle2 class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                <span>{{ t('设图与接单：防盗斜向水印 + 轻度防AI扰动 + 自动清除 GPS、排单公示长图 PNG、报价器与防鸽确认单', 'Art & Queue: anti-steal watermarks, subtle anti-AI shield, GPS scrub, PNG queue posters & booking terms') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
-                <span>{{ t('无料刚需：58/75mm 吧唧（含卷边出血）、名片/透卡/贴纸 300 DPI A4 一键混拼打印', 'Freebies: 58/75mm round badges with wrap bleed, cards & stickers imposed onto 300 DPI A4') }}</span>
+                <span>{{ t('设卡与无料：点图吸色 + 2400px 兽设说明书、58/75mm 吧唧（含卷边出血）与名片/透卡 300 DPI A4 混拼', 'Ref & Freebies: eyedropper 2400px ref sheets, 58/75mm badges with wrap bleed & 300 DPI A4 print layouts') }}</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <CheckCircle2 class="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                <span>{{ t('出毛刚需：三语语音毛爪大字板 + 电子兽名牌、护耳虚化补边头像裁剪、防漏带行李清单', 'Fursuiting: CN/EN/JP PawTalk billboard & badge, ear-safe avatar cropper & smart packing list') }}</span>
+                <span>{{ t('出毛与养护：三语语音毛爪板、护耳虚化头像、出毛行李清单、人造毛料用量计算与兽装清洗保养日记', 'Fursuiting: CN/EN/JP PawTalk, ear-safe avatar cropper, packing checklist, yardage estimator & care log') }}</span>
               </li>
             </ul>
 
@@ -301,11 +329,11 @@ const ecosystemLinks = [
       </div>
     </section>
 
-    <!-- All 6 Live Tools Grid -->
+    <!-- All 9 Live Tools Grid -->
     <section class="space-y-5">
       <div>
         <h2 class="text-xl sm:text-2xl font-extrabold text-stone-900">
-          {{ t('FurKit 全套工具箱 · 全部已上线', 'Complete FurKit Toolbox · All 6 Live') }}
+          {{ t('FurKit 全套工具箱 · 9 大工具全部已上线', 'Complete FurKit Toolbox · All 9 Live') }}
         </h2>
         <p class="text-sm text-stone-600 mt-1">
           {{

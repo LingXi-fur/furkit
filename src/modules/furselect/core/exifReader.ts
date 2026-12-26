@@ -1,10 +1,34 @@
 export interface ParsedExifMeta {
   /** Camera shutter timestamp in ms (from DateTimeOriginal 0x9003 or DateTime 0x0132) */
   dateTakenMs?: number
+  /** Camera manufacturer string (e.g. "NIKON CORPORATION", "SONY", "Canon") */
+  cameraMake?: string
   /** Camera model string (e.g. "NIKON Z 6_2", "ILCE-7M4") */
   cameraModel?: string
+  /** Lens model string (tag 0xA434, e.g. "NIKKOR Z 85mm f/1.8 S") */
+  lensModel?: string
+  /** Focal length in mm (tag 0x920A, e.g. 85) */
+  focalLengthMm?: number
+  /** Aperture F-number (tag 0x829D, e.g. 1.8) */
+  fNumber?: number
+  /** Formatted shutter speed (tag 0x829A, e.g. "1/500s" or "2s") */
+  exposureTimeStr?: string
+  /** ISO speed rating (tag 0x8827, e.g. 400) */
+  iso?: number
   /** EXIF orientation 1..8 */
   orientation?: number
+}
+
+function formatExposureTime(num: number, den: number): string | undefined {
+  if (num <= 0 || den <= 0) return undefined
+  const seconds = num / den
+  if (seconds >= 1) {
+    const rounded = Math.round(seconds * 10) / 10
+    return `${rounded}s`
+  }
+  const recip = Math.round(den / num)
+  if (recip <= 0) return undefined
+  return `1/${recip}s`
 }
 
 function readAsciiString(bytes: Uint8Array, offset: number, length: number): string {
@@ -65,6 +89,16 @@ export function parseExifFromTiffSlice(
     return readAsciiString(bytes, start, count)
   }
 
+  const readRational = (valOffset: number): [number, number] | undefined => {
+    const rel = view.getUint32(valOffset, le)
+    const start = tiffStart + rel
+    if (start < tiffStart || start + 8 > bytes.length) return undefined
+    const num = view.getUint32(start, le)
+    const den = view.getUint32(start + 4, le)
+    if (den === 0) return undefined
+    return [num, den]
+  }
+
   const parseIfd = (relOffset: number, depth: number) => {
     if (depth > 3 || relOffset === 0) return
     const abs = tiffStart + relOffset
@@ -81,14 +115,45 @@ export function parseExifFromTiffSlice(
       const num = view.getUint32(pos + 4, le)
       const valPos = pos + 8
 
-      if (tag === 0x0110 && type === 2) {
+      if (tag === 0x010f && type === 2) {
+        // Make
+        const make = readAsciiTag(num, valPos)
+        if (make) result.cameraMake = make
+      } else if (tag === 0x0110 && type === 2) {
         // Model
         const model = readAsciiTag(num, valPos)
         if (model) result.cameraModel = model
+      } else if (tag === 0xa434 && type === 2) {
+        // LensModel
+        const lens = readAsciiTag(num, valPos)
+        if (lens) result.lensModel = lens
       } else if (tag === 0x0112 && type === 3) {
         // Orientation
         const orient = view.getUint16(valPos, le)
         if (orient >= 1 && orient <= 8) result.orientation = orient
+      } else if (tag === 0x829a && type === 5) {
+        // ExposureTime (RATIONAL)
+        const rat = readRational(valPos)
+        if (rat) {
+          const formatted = formatExposureTime(rat[0], rat[1])
+          if (formatted) result.exposureTimeStr = formatted
+        }
+      } else if (tag === 0x829d && type === 5) {
+        // FNumber (RATIONAL)
+        const rat = readRational(valPos)
+        if (rat && rat[0] > 0) {
+          result.fNumber = Math.round((rat[0] / rat[1]) * 10) / 10
+        }
+      } else if (tag === 0x8827 && type === 3) {
+        // ISOSpeedRatings (SHORT)
+        const isoVal = view.getUint16(valPos, le)
+        if (isoVal > 0) result.iso = isoVal
+      } else if (tag === 0x920a && type === 5) {
+        // FocalLength (RATIONAL)
+        const rat = readRational(valPos)
+        if (rat && rat[0] > 0) {
+          result.focalLengthMm = Math.round((rat[0] / rat[1]) * 10) / 10
+        }
       } else if (tag === 0x9003 && type === 2) {
         // DateTimeOriginal (preferred!)
         const ts = parseExifDateString(readAsciiTag(num, valPos))

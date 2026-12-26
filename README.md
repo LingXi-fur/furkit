@@ -8,7 +8,7 @@
 
 [![Live Demo](https://img.shields.io/badge/🌐_在线直接使用-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
 [![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
-[![Unit Tests](https://img.shields.io/badge/Tests-52_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#%E6%9C%AC%E5%9C%B0%E5%BC%80%E5%8F%91%E4%B8%8E%E6%B5%8B%E8%AF%95)
+[![Unit Tests](https://img.shields.io/badge/Tests-62_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#%E6%9C%AC%E5%9C%B0%E5%BC%80%E5%8F%91%E4%B8%8E%E6%B5%8B%E8%AF%95)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
 [![Vue 3](https://img.shields.io/badge/Vue-3.5-42b883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
@@ -27,11 +27,13 @@
   <img src="./docs/screenshots/01-home.jpg" alt="FurKit 毛毛工具箱主页" width="920" />
 </p>
 
-## 🚀 7 大工具直达（打开即用，手机可添加至主屏幕离线运行）
+## 🚀 9 大工具直达（打开即用，手机可添加至主屏幕离线运行）
 
 | 工具 | 解决什么兽圈痛点 | 直达链接 |
 | :--- | :--- | :---: |
-| **📸 毛选片 `FurSelect`** | 兽聚拍几百张混片：4 分区本地视觉自动按毛毛分组、JPG+RAW 配对、纯 RAW 内嵌预览提取、兽聚捞毛寻人拼图、QQ 中文回复解析、Lightroom `.XMP` 关键词星标与网盘返图署名 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furselect) |
+| **📸 毛选片 `FurSelect`** | 兽聚拍几百张混片：4 分区本地视觉自动按毛毛分组、灯箱双图并排挑连拍 (`C` 键)、JPG+RAW 配对与内嵌预览提取、兽聚捞毛寻人拼图、QQ 中文回复解析、Lightroom `.XMP` 与网盘返图署名 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furselect) |
+| **🖼️ 画框防盗工坊 `FurFrame`** | 发返图/设图怕没署名、被盗设、被喂 AI 或泄露定位：自动读取相机 EXIF 生成徕卡白边/暗房黑边/拍立得画框，支持全图防盗水印、轻度防 AI 像素扰动、批量 ZIP 导出与 100% 自动剥离 GPS/EXIF 隐私信息 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furframe) |
+| **📋 约拍/约稿排单 `FurComm`** | 接单总被问进度 & 怕约拍/约稿被鸽：纯本地排单看板、一键生成隐私打码 `1080px` 排单进度公示长图 PNG、智能计算加急/商用报价，并一键生成可复制的防鸽约单确认函 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furcomm) |
 | **🎨 兽设说明书 `FurRef`** | 约稿设图散落：点图精准吸色 + 自动色板、插图钉标注异瞳与左右不对称红点提醒、导出 `2400px` 画师直用高清约稿说明图与文字单 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furref) |
 | **🐺 毛爪大字板 `PawTalk`** | 戴毛头难说话、戴爪子难打字：超大防误触按钮、中/英/日三语全屏巨幅显示、语音播报、自定义短语与全屏电子兽名牌 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#pawtalk) |
 | **🎁 无料拼版工坊 `FurPrint`** | 不会 PS 排无料：300 DPI 毫米级 A4 自动满排 `58/75/44mm` 吧唧（含卷边出血圈）、名片、小卡、明信片与贴纸多图混拼，带裁切线、50mm 标尺与 1:1 PDF 打印 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furprint) |
@@ -85,7 +87,7 @@ npm install
 # 启动本地开发服务器
 npm run dev
 
-# 运行全部 12 组单元测试（52 个用例）
+# 运行全部 14 组单元测试（62 个用例）
 npm test
 
 # 类型检查 + 生产构建
@@ -113,7 +115,9 @@ furkit/
 │   ├── components/           # 工具箱主页、导航栏与兽圈生态导航
 │   ├── i18n/                 # 中 / 英双语切换
 │   └── modules/
-│       ├── furselect/        # 📸 毛选片（回复解析 / JPG+RAW 配对 / RAW 内嵌预览 / EXIF / 4分区视觉聚类 / 捞毛拼图 / LR XMP）
+│       ├── furselect/        # 📸 毛选片（回复解析 / JPG+RAW 配对 / RAW 预览 / EXIF / 4分区视觉聚类 / 双图连拍对比 / 捞毛拼图 / LR XMP）
+│       ├── furframe/         # 🖼️ 画框防盗工坊（自动 EXIF 徕卡/暗房/拍立得画框 / 防盗水印 / 防AI扰动 / GPS脱敏 / 批量ZIP）
+│       ├── furcomm/          # 📋 约拍约稿排单（进度看板 / 隐私打码 1080px 公示长图 / 智能报价器 / 防鸽确认单 / JSON备份）
 │       ├── furref/           # 🎨 兽设说明书（色板提取 / 点图吸色 / 图钉标注 / 2400px PNG 导出）
 │       ├── pawtalk/          # 🐺 毛爪大字板（三语 / 语音 / 全屏电子名牌）
 │       ├── furprint/         # 🎁 兽聚无料 A4 300DPI 毫米级自动拼版

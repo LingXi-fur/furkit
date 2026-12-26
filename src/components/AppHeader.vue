@@ -2,8 +2,10 @@
 import {
   Backpack,
   Camera,
+  ClipboardList,
   Crop,
   Droplets,
+  Frame,
   Gift,
   Globe,
   Home,
@@ -16,6 +18,8 @@ import { useLocale } from '../i18n'
 export type AppView =
   | 'home'
   | 'furselect'
+  | 'furframe'
+  | 'furcomm'
   | 'furref'
   | 'pawtalk'
   | 'furprint'
@@ -36,12 +40,14 @@ const { t, toggleLocale, isZh } = useLocale()
 const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }> = [
   { id: 'home', icon: Home, zh: '首页', en: 'Home' },
   { id: 'furselect', icon: Camera, zh: '毛选片', en: 'FurSelect' },
+  { id: 'furframe', icon: Frame, zh: '画框防盗', en: 'FurFrame' },
+  { id: 'furcomm', icon: ClipboardList, zh: '约稿排单', en: 'FurComm' },
   { id: 'furref', icon: Palette, zh: '兽设卡', en: 'FurRef' },
   { id: 'pawtalk', icon: MessageSquareText, zh: '毛爪板', en: 'PawTalk' },
   { id: 'furprint', icon: Gift, zh: '无料拼版', en: 'FurPrint' },
   { id: 'furavatar', icon: Crop, zh: '护耳头像', en: 'FurAvatar' },
   { id: 'furpack', icon: Backpack, zh: '出毛清单', en: 'FurPack' },
-  { id: 'furcare', icon: Droplets, zh: '养护/毛料', en: 'FurCare' },
+  { id: 'furcare', icon: Droplets, zh: '养护毛料', en: 'FurCare' },
 ]
 </script>
 
@@ -74,7 +80,7 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
           <div class="flex items-center gap-1.5">
             <span class="font-extrabold text-base tracking-tight text-stone-900">FurKit</span>
             <span class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
-              v1.1
+              v1.2
             </span>
           </div>
           <p class="text-[11px] text-stone-500">

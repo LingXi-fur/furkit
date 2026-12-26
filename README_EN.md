@@ -8,7 +8,7 @@
 
 [![Live App](https://img.shields.io/badge/🌐_Launch_App-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
 [![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
-[![Unit Tests](https://img.shields.io/badge/Tests-52_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
+[![Unit Tests](https://img.shields.io/badge/Tests-62_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
 [简体中文](./README.md) · [English](./README_EN.md) · [Contributing](./CONTRIBUTING.md) · [Issues](https://github.com/LingXi-fur/furkit/issues)
@@ -21,11 +21,13 @@
   <img src="./docs/screenshots/01-home.jpg" alt="FurKit Home" width="920" />
 </p>
 
-## ✨ 7 Live Local-First Tools (Zero Uploads, Offline PWA)
+## ✨ 9 Live Local-First Tools (Zero Uploads, Offline PWA)
 
 | Tool | What It Solves | Direct Link |
 | :--- | :--- | :---: |
-| **📸 FurSelect** | Convention fursuit photo workflow: 4-zone local visual auto-grouping by fursuit, EXIF timestamps, JPG+RAW pairing (`NEF/ARW/CR2/CR3/RAF/DNG/RW2/ORF`) & pure-browser embedded RAW preview extraction, Find-This-Fursuiter collages + exportable contact book, chat reply parser, Lightroom `.XMP` keyword/star sidecars, cloud links & FurTrack tags | [**Launch →**](https://lingxi-fur.github.io/furkit/#furselect) |
+| **📸 FurSelect** | Convention fursuit photo workflow: 4-zone local visual auto-grouping by fursuit, side-by-side 2-up burst compare (`C`), EXIF timestamps, JPG+RAW pairing (`NEF/ARW/CR2/CR3/RAF/DNG/RW2/ORF`) & pure-browser RAW preview extraction, Find-This-Fursuiter collages, chat reply parser, Lightroom `.XMP` sidecars & FurTrack tags | [**Launch →**](https://lingxi-fur.github.io/furkit/#furselect) |
+| **🖼️ FurFrame** | Gallery framing & OC art shield: auto-reads camera EXIF (model, focal length, aperture, shutter, ISO) for Leica/darkroom/polaroid frames, diagonal anti-steal watermarks, subtle anti-AI perturbation, batch ZIP export & 100% automatic GPS/EXIF privacy scrubbing | [**Launch →**](https://lingxi-fur.github.io/furkit/#furframe) |
+| **📋 FurComm** | Local commission & shoot queue manager for photographers, artists & makers: 1080px privacy-masked public queue poster PNG renderer, transparent rush/buyout quote calculator, anti-flaking booking agreement generator & JSON backup | [**Launch →**](https://lingxi-fur.github.io/furkit/#furcomm) |
 | **🎨 FurRef** | Commission-ready fursona ref sheets: click-to-sample eyedropper, auto palette extraction, numbered detail pins with asymmetry warnings, 2400px HD PNG export + copyable commission brief | [**Launch →**](https://lingxi-fur.github.io/furkit/#furref) |
 | **🐺 PawTalk** | Oversized paw-friendly offline communication board (CN / EN / JP), fullscreen high-contrast billboard, speech synthesis, custom phrases & digital con interaction badge | [**Launch →**](https://lingxi-fur.github.io/furkit/#pawtalk) |
 | **🎁 FurPrint** | Millimeter-accurate 300 DPI A4 imposition for round pin badges (`58/75/44mm` with wrap bleed), calling cards, photocards, postcards & stickers, multi-design mixing, crop marks, back-side mirror alignment, 50mm ruler & 1:1 PDF print | [**Launch →**](https://lingxi-fur.github.io/furkit/#furprint) |
@@ -59,7 +61,7 @@ git clone https://github.com/LingXi-fur/furkit.git
 cd furkit
 npm install
 npm run dev    # Local dev server
-npm test       # Run all 12 Vitest test suites (52 tests)
+npm test       # Run all 14 Vitest test suites (62 tests)
 npm run build  # Type-check & build for GitHub Pages
 ```
 

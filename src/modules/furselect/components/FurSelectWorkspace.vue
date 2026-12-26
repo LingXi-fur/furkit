@@ -34,6 +34,13 @@ const activeLightboxPhoto = computed<PhotoItem | null>(() => {
   return idx >= 0 ? lightboxList.value[idx] : null
 })
 
+const nextLightboxPhoto = computed<PhotoItem | null>(() => {
+  const idx = lightboxIndex.value
+  const total = lightboxList.value.length
+  if (idx < 0 || total <= 1) return null
+  return lightboxList.value[(idx + 1) % total]
+})
+
 function openLightbox(photo: PhotoItem) {
   lightboxPhotoId.value = photo.id
 }
@@ -210,9 +217,10 @@ function goToStep(stepId: WorkspaceStep) {
       />
     </div>
 
-    <!-- Fullscreen Darkroom Lightbox with 1-9 Key Fast Fursuiter Grouping -->
+    <!-- Fullscreen Darkroom Lightbox with 2-Up Burst Compare & 1-9 Key Fast Fursuiter Grouping -->
     <PhotoLightbox
       :photo="activeLightboxPhoto"
+      :next-photo="nextLightboxPhoto"
       :current-index="lightboxIndex"
       :total="lightboxList.length"
       :groups="store.groups.value"

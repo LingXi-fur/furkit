@@ -7,6 +7,8 @@ labels: bug
 
 ### 问题发生在哪个工具？
 - [ ] 📸 毛选片 FurSelect
+- [ ] 🖼️ 画框防盗工坊 FurFrame
+- [ ] 📋 约拍/约稿排单 FurComm
 - [ ] 🎨 兽设说明书 FurRef
 - [ ] 🐺 毛爪大字板 PawTalk
 - [ ] 🎁 无料拼版 FurPrint
