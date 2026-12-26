@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import AppHeader, { type AppView } from './components/AppHeader.vue'
+import BackupModal from './components/BackupModal.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import FeedbackModal from './components/FeedbackModal.vue'
 import ToolboxHome from './components/ToolboxHome.vue'
-import { GITHUB_DISCUSSIONS_URL } from './config/community'
+import { GITHUB_DISCUSSIONS_URL, PORTAL_HUB_URL } from './config/community'
 import { useLocale } from './i18n'
 
 const FurSelectWorkspace = defineAsyncComponent(
@@ -88,6 +89,7 @@ function readHashView(): AppView {
 const activeView = ref<AppView>(readHashView())
 const feedbackOpen = ref(false)
 const searchOpen = ref(false)
+const backupOpen = ref(false)
 const activeToolLabel = computed(() => VIEW_LABELS[activeView.value] || 'FurKit')
 
 function navigate(view: AppView) {
@@ -126,6 +128,7 @@ onUnmounted(() => {
       @navigate="navigate"
       @open-feedback="feedbackOpen = true"
       @open-search="searchOpen = true"
+      @open-backup="backupOpen = true"
     />
 
     <div class="flex-1">
@@ -157,6 +160,14 @@ onUnmounted(() => {
         <div class="flex flex-wrap items-center gap-3">
           <button
             type="button"
+            class="font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
+            @click="backupOpen = true"
+          >
+            💾 {{ t('全站数据备份', 'Backup Data') }}
+          </button>
+          <span class="text-stone-300">·</span>
+          <button
+            type="button"
             class="font-bold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer"
             @click="feedbackOpen = true"
           >
@@ -171,10 +182,15 @@ onUnmounted(() => {
           >
             {{ t('Discussions 交流区', 'Discussions') }}
           </a>
-          <span class="text-stone-300 hidden sm:inline">·</span>
-          <span class="hidden sm:inline">
-            {{ t('PWA 离线缓存已开启', 'Offline PWA Enabled') }}
-          </span>
+          <span class="text-stone-300">·</span>
+          <a
+            :href="PORTAL_HUB_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-semibold text-stone-600 hover:text-amber-700 hover:underline"
+          >
+            🐾 {{ t('全部开源项目总站', 'All Furry Apps') }}
+          </a>
         </div>
       </div>
     </footer>
@@ -185,6 +201,8 @@ onUnmounted(() => {
       :active-tool-label="activeToolLabel"
       @close="feedbackOpen = false"
     />
+
+    <BackupModal :open="backupOpen" @close="backupOpen = false" />
 
     <CommandPalette
       :open="searchOpen"

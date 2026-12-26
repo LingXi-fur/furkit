@@ -17,6 +17,7 @@ import {
   FURKIT_VERSION,
   GITHUB_DISCUSSIONS_URL,
   GITHUB_REPO_URL,
+  PORTAL_HUB_URL,
 } from '../config/community'
 import { useLocale } from '../i18n'
 
@@ -244,16 +245,26 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             <pre class="whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-stone-600 bg-white border border-stone-200/80 rounded-xl p-3">{{ quickText }}</pre>
           </div>
 
-          <div class="flex items-center justify-between text-[11px] text-stone-400 pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-400 pt-1">
             <span>{{ t('所有反馈均由你主动发送，FurKit 绝不静默采集任何数据。', 'Zero telemetry — feedback is only sent when you choose to share it.') }}</span>
-            <a
-              :href="GITHUB_REPO_URL"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-bold text-amber-700 hover:underline shrink-0 ml-2"
-            >
-              ⭐ GitHub Star
-            </a>
+            <div class="flex items-center gap-3 shrink-0">
+              <a
+                :href="PORTAL_HUB_URL"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-bold text-stone-600 hover:text-amber-700 hover:underline"
+              >
+                🐾 {{ t('开源总站', 'All Apps') }}
+              </a>
+              <a
+                :href="GITHUB_REPO_URL"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-bold text-amber-700 hover:underline"
+              >
+                ⭐ GitHub Star
+              </a>
+            </div>
           </div>
         </div>
       </div>

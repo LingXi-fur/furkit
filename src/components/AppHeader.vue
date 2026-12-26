@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Contact,
   Crop,
+  DatabaseBackup,
   Droplets,
   Frame,
   Gift,
@@ -43,6 +44,7 @@ const emit = defineEmits<{
   navigate: [view: AppView]
   openFeedback: []
   openSearch: []
+  openBackup: []
 }>()
 
 const { t, toggleLocale, isZh } = useLocale()
@@ -140,6 +142,16 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
         >
           <Search class="w-3.5 h-3.5 text-stone-500" />
           <span class="hidden md:inline font-mono text-[11px] text-stone-400">⌘K</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-xs font-semibold text-stone-700 hover:text-emerald-800 transition cursor-pointer"
+          :title="t('全站本地数据备份与迁移', 'Global Local Backup & Restore')"
+          @click="emit('openBackup')"
+        >
+          <DatabaseBackup class="w-3.5 h-3.5 text-emerald-600" />
+          <span class="hidden xl:inline">{{ t('备份', 'Backup') }}</span>
         </button>
 
         <button

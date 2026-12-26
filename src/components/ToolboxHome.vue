@@ -259,6 +259,24 @@ const ecosystemLinks = [
         descZh: '鼠标 3D 倾斜彩虹全息双面闪卡、兽设基因融合抽卡、300 DPI 63×88mm 实体闪卡 PNG 与 WebM 扫光动图录制',
         descEn: '3D holographic double-sided fursona TCG cards, gene fusion gacha, 300 DPI print PNG & WebM recorder',
       },
+      {
+        name: '🎵 PawBeats · 毛毛互动节奏盒子乐队',
+        url: 'https://lingxi-fur.github.io/pawbeats/',
+        descZh: '5 位互动 Q 版毛毛乐手、4 种五声音阶防走音、纯浏览器合成 44.1kHz 无损 WAV 铃声与免后端链接分享',
+        descEn: 'Interactive furry beatbox sequencer with 5 animated band members, pentatonic scales & pure WAV export',
+      },
+      {
+        name: '👾 PawPixel · 12kB 零依赖像素动图工坊',
+        url: 'https://lingxi-fur.github.io/pawpixel/',
+        descZh: '0 运行时依赖极简像素画板、真透明动态 GIF89a 表情包、一键换毛色、照片转像素与拼豆图纸导出',
+        descEn: 'Zero-dependency 12 kB pixel fursona studio with native transparent GIF89a, photo-to-pixel & Perler blueprints',
+      },
+      {
+        name: '🌐 LingXi 开源总站 & 统一许愿中心',
+        url: 'https://lingxi-fur.github.io/',
+        descZh: '一站直达全部 6 大免费开源 Furry 网站，免登录即可生成反馈单与新功能许愿',
+        descEn: 'Unified portal & feedback hub for all 6 free open-source Furry web apps',
+      },
     ],
   },
   {
