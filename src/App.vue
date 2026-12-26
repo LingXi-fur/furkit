@@ -22,6 +22,9 @@ const FurCardWorkspace = defineAsyncComponent(
 const FurConWorkspace = defineAsyncComponent(
   () => import('./modules/furcon/FurConWorkspace.vue'),
 )
+const FurPaletteWorkspace = defineAsyncComponent(
+  () => import('./modules/furpalette/FurPaletteWorkspace.vue'),
+)
 const FurRefWorkspace = defineAsyncComponent(
   () => import('./modules/furref/FurRefWorkspace.vue'),
 )
@@ -50,6 +53,7 @@ const VALID_VIEWS: AppView[] = [
   'furcomm',
   'furcard',
   'furcon',
+  'furpalette',
   'furref',
   'pawtalk',
   'furprint',
@@ -65,6 +69,7 @@ const VIEW_LABELS: Record<AppView, string> = {
   furcomm: 'FurComm 约稿排单',
   furcard: 'FurCard 电子名片',
   furcon: 'FurCon 兽聚日程',
+  furpalette: 'FurPalette 毛料配对',
   furref: 'FurRef 兽设说明书',
   pawtalk: 'PawTalk 毛爪大字板',
   furprint: 'FurPrint 无料拼版',
@@ -134,6 +139,7 @@ onUnmounted(() => {
       <FurCommWorkspace v-else-if="activeView === 'furcomm'" />
       <FurCardWorkspace v-else-if="activeView === 'furcard'" />
       <FurConWorkspace v-else-if="activeView === 'furcon'" />
+      <FurPaletteWorkspace v-else-if="activeView === 'furpalette'" />
       <FurRefWorkspace v-else-if="activeView === 'furref'" />
       <PawTalkWorkspace v-else-if="activeView === 'pawtalk'" />
       <FurPrintWorkspace v-else-if="activeView === 'furprint'" />
@@ -145,8 +151,8 @@ onUnmounted(() => {
     <footer class="border-t border-stone-200/80 bg-white/70 mt-12">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
         <p>
-          🐾 <strong class="text-stone-700">FurKit v1.3 · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
-          — {{ t('全套 11 大工具永久免费 · MIT 开源 · 100% 浏览器本地处理', 'All 11 tools free forever · MIT Open Source · Local Browser Only') }}
+          🐾 <strong class="text-stone-700">FurKit v1.4 · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
+          — {{ t('全套 12 大工具永久免费 · MIT 开源 · 100% 浏览器本地处理', 'All 12 tools free forever · MIT Open Source · Local Browser Only') }}
         </p>
         <div class="flex flex-wrap items-center gap-3">
           <button

@@ -1,4 +1,4 @@
-export const FURKIT_VERSION = 'v1.3.0'
+export const FURKIT_VERSION = 'v1.4.0'
 export const GITHUB_REPO_SLUG = 'LingXi-fur/furkit'
 export const GITHUB_REPO_URL = `https://github.com/${GITHUB_REPO_SLUG}`
 export const GITHUB_DISCUSSIONS_URL = `${GITHUB_REPO_URL}/discussions`

@@ -16,6 +16,7 @@ import {
   Palette,
   Search,
   ShieldCheck,
+  SwatchBook,
 } from 'lucide-vue-next'
 import { useLocale } from '../i18n'
 
@@ -26,6 +27,7 @@ export type AppView =
   | 'furcomm'
   | 'furcard'
   | 'furcon'
+  | 'furpalette'
   | 'furref'
   | 'pawtalk'
   | 'furprint'
@@ -52,6 +54,7 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
   { id: 'furcomm', icon: ClipboardList, zh: '约稿排单', en: 'FurComm' },
   { id: 'furcard', icon: Contact, zh: '电子名片', en: 'FurCard' },
   { id: 'furcon', icon: CalendarDays, zh: '兽聚日程', en: 'FurCon' },
+  { id: 'furpalette', icon: SwatchBook, zh: '毛料配对', en: 'FurPalette' },
   { id: 'furref', icon: Palette, zh: '兽设卡', en: 'FurRef' },
   { id: 'pawtalk', icon: MessageSquareText, zh: '毛爪板', en: 'PawTalk' },
   { id: 'furprint', icon: Gift, zh: '无料拼版', en: 'FurPrint' },
@@ -90,7 +93,7 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
           <div class="flex items-center gap-1.5">
             <span class="font-extrabold text-base tracking-tight text-stone-900">FurKit</span>
             <span class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
-              v1.3
+              v1.4
             </span>
           </div>
           <p class="text-[11px] text-stone-500">

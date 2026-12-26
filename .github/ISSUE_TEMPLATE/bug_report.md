@@ -11,6 +11,7 @@ labels: bug
 - [ ] 📋 约拍/约稿排单 FurComm
 - [ ] 🪪 毛毛电子名片 FurCard
 - [ ] 🗓️ 兽聚日程与预算 FurCon
+- [ ] 🧵 兽设毛料色号配对 FurPalette
 - [ ] 🎨 兽设说明书 FurRef
 - [ ] 🐺 毛爪大字板 PawTalk
 - [ ] 🎁 无料拼版 FurPrint

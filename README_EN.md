@@ -8,7 +8,7 @@
 
 [![Live App](https://img.shields.io/badge/🌐_Launch_App-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
 [![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
-[![Unit Tests](https://img.shields.io/badge/Tests-80_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
+[![Unit Tests](https://img.shields.io/badge/Tests-84_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
 [简体中文](./README.md) · [English](./README_EN.md) · [💬 Discussions](https://github.com/LingXi-fur/furkit/discussions) · [🐛 Feedback / Wishlist](https://github.com/LingXi-fur/furkit/issues/new/choose) · [Contributing](./CONTRIBUTING.md)
@@ -21,7 +21,7 @@
   <img src="./docs/screenshots/01-home.jpg" alt="FurKit Home" width="920" />
 </p>
 
-## ✨ 11 Live Local-First Tools (Zero Uploads, Offline PWA)
+## ✨ 12 Live Local-First Tools (Role Filter · `⌘K` Quick Jump · Offline PWA)
 
 | Tool | What It Solves | Direct Link |
 | :--- | :--- | :---: |
@@ -30,6 +30,7 @@
 | **📋 FurComm** | Local commission & shoot queue manager for photographers, artists & makers: 1080px privacy-masked public queue poster PNG renderer, transparent rush/buyout quote calculator, anti-flaking booking agreement generator & JSON backup | [**Launch →**](https://lingxi-fur.github.io/furkit/#furcomm) |
 | **🪪 FurCard** | Fursuiter ID & return-photo claim card studio: generate 1080×1520 phone lockscreen cards or 1200×750 landscape PVC badges with social handles, optional QR code, color-coded interaction boundaries & 1-click photo-claim text | [**Launch →**](https://lingxi-fur.github.io/furkit/#furcard) |
 | **🗓️ FurCon** | Multi-day convention schedule planner & room-split budget calculator: export 1080px shareable PNG timetables with open shoot slot badges & calculate hotel roommate splits | [**Launch →**](https://lingxi-fur.github.io/furkit/#furcon) |
+| **🧵 FurPalette** | Fursona-to-faux-fur swatch matcher: click-eyedropper or auto-extract fur colors, match against 42 classic faux-fur shades via CIE Lab ΔE, check fursuit contrast & export 1600px maker swatch sheets | [**Launch →**](https://lingxi-fur.github.io/furkit/#furpalette) |
 | **🎨 FurRef** | Commission-ready fursona ref sheets: click-to-sample eyedropper, auto palette extraction, numbered detail pins with asymmetry warnings, 2400px HD PNG export + copyable commission brief | [**Launch →**](https://lingxi-fur.github.io/furkit/#furref) |
 | **🐺 PawTalk** | Oversized paw-friendly offline communication board (CN / EN / JP), fullscreen high-contrast billboard, speech synthesis, custom phrases & digital con interaction badge | [**Launch →**](https://lingxi-fur.github.io/furkit/#pawtalk) |
 | **🎁 FurPrint** | Millimeter-accurate 300 DPI A4 imposition for round pin badges (`58/75/44mm` with wrap bleed), calling cards, photocards, postcards & stickers, multi-design mixing, crop marks, back-side mirror alignment, 50mm ruler & 1:1 PDF print | [**Launch →**](https://lingxi-fur.github.io/furkit/#furprint) |
@@ -63,7 +64,7 @@ git clone https://github.com/LingXi-fur/furkit.git
 cd furkit
 npm install
 npm run dev    # Local dev server
-npm test       # Run all 18 Vitest test suites (80 tests)
+npm test       # Run all 19 Vitest test suites (84 tests)
 npm run build  # Type-check & build for GitHub Pages
 ```
 

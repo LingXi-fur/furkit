@@ -22,8 +22,10 @@ import {
   MessageSquareText,
   Palette,
   Sparkles,
+  SwatchBook,
   Zap,
 } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
 import type { AppView } from './AppHeader.vue'
 import { GITHUB_DISCUSSIONS_URL, GITHUB_REPO_URL } from '../config/community'
 import { useLocale } from '../i18n'
@@ -35,9 +37,21 @@ const emit = defineEmits<{
 
 const { t } = useLocale()
 
+type ToolRole = 'all' | 'photo' | 'suiter' | 'art' | 'maker'
+const activeRole = ref<ToolRole>('all')
+
+const roleTabs: Array<{ id: ToolRole; zh: string; en: string }> = [
+  { id: 'all', zh: '🐾 全部 12 工具', en: '🐾 All 12 Tools' },
+  { id: 'photo', zh: '📸 毛摄返图', en: '📸 Photographers' },
+  { id: 'suiter', zh: '🦊 毛毛出展', en: '🦊 Fursuiters' },
+  { id: 'art', zh: '🎨 约稿设图', en: '🎨 Artists / OC' },
+  { id: 'maker', zh: '🧵 装师做毛', en: '🧵 Suit Makers' },
+]
+
 const liveTools: Array<{
   id: AppView
   code: string
+  roles: Exclude<ToolRole, 'all'>[]
   icon: typeof Camera
   iconClass: string
   borderClass: string
@@ -49,19 +63,21 @@ const liveTools: Array<{
   {
     id: 'furselect',
     code: 'FurSelect',
+    roles: ['photo'],
     icon: Camera,
     iconClass: 'bg-amber-500 text-white',
     borderClass: 'border-2 border-amber-400 shadow-sm',
     titleZh: '毛选片 · FurSelect',
     titleEn: 'FurSelect · Proofing & Delivery',
     descZh:
-      '几百张混拍按毛毛自动视觉分组、灯箱双图并排挑连拍 (C)、EXIF 真实时间、JPG+RAW 配对预览、兽聚捞毛寻人拼图、批量选片表 ZIP 与 Lightroom .XMP。',
+      '几百张混拍按毛毛自动视觉分组、多毛合照筛选、灯箱双图挑连拍 (C)、EXIF 真实时间、JPG+RAW 预览、兽聚捞毛寻人拼图与 Lightroom .XMP。',
     descEn:
-      '4-zone visual fursuit auto-grouping, 2-up burst compare (C), EXIF timestamps, JPG+RAW pairing, Find-Fursuiter collages & Lightroom .XMP sidecars.',
+      '4-zone visual fursuit auto-grouping, duo filter, 2-up burst compare (C), EXIF timestamps, JPG+RAW pairing, Find-Fursuiter collages & Lightroom .XMP.',
   },
   {
     id: 'furframe',
     code: 'FurFrame',
+    roles: ['photo', 'art'],
     icon: Frame,
     iconClass: 'bg-indigo-600 text-white',
     borderClass: 'border border-stone-200 hover:border-indigo-400',
@@ -75,6 +91,7 @@ const liveTools: Array<{
   {
     id: 'furcomm',
     code: 'FurComm',
+    roles: ['photo', 'art', 'maker'],
     icon: ClipboardList,
     iconClass: 'bg-amber-700 text-white',
     borderClass: 'border border-stone-200 hover:border-amber-500',
@@ -88,6 +105,7 @@ const liveTools: Array<{
   {
     id: 'furcard',
     code: 'FurCard',
+    roles: ['suiter', 'photo'],
     icon: Contact,
     iconClass: 'bg-pink-600 text-white',
     borderClass: 'border border-stone-200 hover:border-pink-400',
@@ -101,6 +119,7 @@ const liveTools: Array<{
   {
     id: 'furcon',
     code: 'FurCon',
+    roles: ['suiter', 'photo'],
     icon: CalendarDays,
     iconClass: 'bg-cyan-600 text-white',
     borderClass: 'border border-stone-200 hover:border-cyan-400',
@@ -112,8 +131,23 @@ const liveTools: Array<{
       'Plan multi-day convention schedules, export 1080px shareable PNG timetables with open shoot slots & calculate hotel room-split budgets.',
   },
   {
+    id: 'furpalette',
+    code: 'FurPalette',
+    roles: ['maker', 'art', 'suiter'],
+    icon: SwatchBook,
+    iconClass: 'bg-fuchsia-600 text-white',
+    borderClass: 'border border-stone-200 hover:border-fuchsia-400',
+    titleZh: '毛料色号配对 · FurPalette',
+    titleEn: 'FurPalette · Faux-Fur Matcher',
+    descZh:
+      '上传兽设图吸色/一键提色，用 CIE Lab 感知色差精准匹配 42 种常见人造毛料色号，自动做毛装对比度体检并导出 1600px 装师采购色卡 PNG。',
+    descEn:
+      'Match fursona colors to 42 classic faux-fur swatches via CIE Lab ΔE, run fursuit contrast checks & export a 1600px maker swatch card.',
+  },
+  {
     id: 'furref',
     code: 'FurRef',
+    roles: ['art', 'suiter', 'maker'],
     icon: Palette,
     iconClass: 'bg-rose-600 text-white',
     borderClass: 'border border-stone-200 hover:border-rose-400',
@@ -127,6 +161,7 @@ const liveTools: Array<{
   {
     id: 'pawtalk',
     code: 'PawTalk',
+    roles: ['suiter'],
     icon: MessageSquareText,
     iconClass: 'bg-sky-600 text-white',
     borderClass: 'border border-stone-200 hover:border-sky-400',
@@ -140,6 +175,7 @@ const liveTools: Array<{
   {
     id: 'furprint',
     code: 'FurPrint',
+    roles: ['suiter', 'art'],
     icon: Gift,
     iconClass: 'bg-violet-600 text-white',
     borderClass: 'border border-stone-200 hover:border-violet-400',
@@ -153,6 +189,7 @@ const liveTools: Array<{
   {
     id: 'furavatar',
     code: 'FurAvatar',
+    roles: ['suiter', 'art'],
     icon: Crop,
     iconClass: 'bg-emerald-600 text-white',
     borderClass: 'border border-stone-200 hover:border-emerald-400',
@@ -166,6 +203,7 @@ const liveTools: Array<{
   {
     id: 'furpack',
     code: 'FurPack',
+    roles: ['suiter', 'photo'],
     icon: Backpack,
     iconClass: 'bg-orange-600 text-white',
     borderClass: 'border border-stone-200 hover:border-orange-400',
@@ -179,6 +217,7 @@ const liveTools: Array<{
   {
     id: 'furcare',
     code: 'FurCare',
+    roles: ['suiter', 'maker'],
     icon: Droplets,
     iconClass: 'bg-teal-600 text-white',
     borderClass: 'border border-stone-200 hover:border-teal-400',
@@ -190,6 +229,12 @@ const liveTools: Array<{
       'Faux-fur yardage & cost estimator, foam/3D-head washing do\'s & don\'ts, and local wear/wash maintenance log.',
   },
 ]
+
+const filteredTools = computed(() =>
+  activeRole.value === 'all'
+    ? liveTools
+    : liveTools.filter((tool) => tool.roles.includes(activeRole.value as Exclude<ToolRole, 'all'>)),
+)
 
 const ecosystemLinks = [
   {
@@ -258,7 +303,7 @@ const ecosystemLinks = [
         <div class="lg:col-span-7 space-y-5">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5" />
-            {{ t('FurKit v1.3 · 11 大本地工具 + 生态导航 · 离线可用', 'FurKit v1.3 · 11 Local Tools + Furry Hub · Offline PWA') }}
+            {{ t('FurKit v1.4 · 12 合 1 本地工具箱 + 生态导航 · 离线可用', 'FurKit v1.4 · 12-in-1 Local Toolbox + Furry Hub · Offline PWA') }}
           </div>
 
           <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.14]">
@@ -268,8 +313,8 @@ const ecosystemLinks = [
           <p class="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-2xl">
             {{
               t(
-                '为 Furry 兽圈打造的本地优先开源工具箱：毛选片、画框防盗、约稿排单、毛毛电子名片、兽聚日程拼房、兽设说明书、毛爪大字板、无料拼版、护耳头像、出毛清单与兽装养护全套 11 大工具上线！100% 浏览器本地运行，零上传保护隐私。',
-                'A complete local-first open-source toolbox for the furry community: 11 offline-ready tools covering fursuit proofing, photo frames, commission queues, suiter ID cards, con schedules, ref sheets, freebies & suit care.',
+                '为 Furry 兽圈打造的本地优先 12 合 1 开源工具箱：毛选片、画框防盗、约稿排单、电子名片、兽聚日程、兽设毛料色号配对、兽设说明书、毛爪大字板、无料拼版、护耳头像、出毛清单与兽装养护全上线！100% 浏览器本地运行，零上传保护隐私。',
+                'A complete local-first 12-in-1 open-source toolbox for the furry community: fursuit proofing, photo frames, commission queues, suiter ID cards, con schedules, faux-fur swatch matching, ref sheets, freebies & suit care.',
               )
             }}
           </p>
@@ -324,10 +369,10 @@ const ecosystemLinks = [
             <div class="flex items-center justify-between">
               <span class="inline-flex items-center gap-2 text-sm font-bold text-white">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                🐾 {{ t('11 大工具覆盖拍毛 / 社交 / 参展 / 约稿全场景', '11 Tools for Photo, Cards, Cons & Art') }}
+                🐾 {{ t('12 大工具覆盖毛摄 / 出展 / 约稿 / 做毛全场景', '12 Tools for Photo, Cons, Art & Making') }}
               </span>
               <span class="text-[11px] font-mono text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">
-                v1.3
+                v1.4
               </span>
             </div>
 
@@ -363,25 +408,44 @@ const ecosystemLinks = [
       </div>
     </section>
 
-    <!-- All 11 Live Tools Grid -->
+    <!-- All 12 Live Tools Grid with Role Filters -->
     <section class="space-y-5">
-      <div>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-stone-900">
-          {{ t('FurKit 全套工具箱 · 11 大工具全部已上线', 'Complete FurKit Toolbox · All 11 Live') }}
-        </h2>
-        <p class="text-sm text-stone-600 mt-1">
-          {{
-            t(
-              '永久免费、无需登录、纯前端本地计算；手机可「添加到主屏幕」在兽聚场馆无网使用，欢迎在 GitHub 点 Star 或提 PR！',
-              'Free forever, no account needed, 100% browser-local with offline PWA caching. Stars & PRs welcome on GitHub!',
-            )
-          }}
-        </p>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-stone-900">
+            {{ t('FurKit 全套工具箱 · 12 大工具全部已上线', 'Complete FurKit Toolbox · All 12 Live') }}
+          </h2>
+          <p class="text-sm text-stone-600 mt-1">
+            {{
+              t(
+                '按身份一键筛选你最常用的工具，或按 ⌘K / Ctrl+K 全局搜索直达；永久免费、免登录、离线可用！',
+                'Filter by role or press ⌘K / Ctrl+K to jump straight to any tool — free forever, offline PWA!',
+              )
+            }}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            v-for="tab in roleTabs"
+            :key="tab.id"
+            type="button"
+            class="px-3 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer"
+            :class="
+              activeRole === tab.id
+                ? 'bg-zinc-900 text-white shadow-xs'
+                : 'bg-white border border-stone-200 text-stone-600 hover:border-amber-400 hover:text-stone-900'
+            "
+            @click="activeRole = tab.id"
+          >
+            {{ t(tab.zh, tab.en) }}
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <button
-          v-for="tool in liveTools"
+          v-for="tool in filteredTools"
           :key="tool.id"
           type="button"
           class="group text-left rounded-2xl bg-white p-5 hover:shadow-md transition flex flex-col justify-between cursor-pointer"

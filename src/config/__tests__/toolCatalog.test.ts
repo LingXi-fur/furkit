@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { filterToolCatalog, TOOL_CATALOG } from '../toolCatalog'
 
 describe('toolCatalog command palette search', () => {
-  it('returns all 13 catalog entries (Home + 11 tools + Feedback) on empty query', () => {
+  it('returns all 14 catalog entries (Home + 12 tools + Feedback) on empty query', () => {
     expect(filterToolCatalog('')).toHaveLength(TOOL_CATALOG.length)
-    expect(TOOL_CATALOG.length).toBe(13)
+    expect(TOOL_CATALOG.length).toBe(14)
   })
 
   it('finds tools by furry-fandom pain-point keywords in Chinese and English', () => {
@@ -14,6 +14,7 @@ describe('toolCatalog command palette search', () => {
     expect(filterToolCatalog('锁屏')[0]?.id).toBe('furcard')
     expect(filterToolCatalog('捞毛')[0]?.id).toBe('furselect')
     expect(filterToolCatalog('防鸽')[0]?.id).toBe('furcomm')
+    expect(filterToolCatalog('色号')[0]?.id).toBe('furpalette')
     expect(filterToolCatalog('反馈')[0]?.id).toBe('feedback')
     expect(filterToolCatalog('leica')[0]?.id).toBe('furframe')
   })
