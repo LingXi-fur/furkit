@@ -242,6 +242,12 @@ const ecosystemLinks = [
     categoryEn: '✨ Sister Open-Source Furry Projects',
     items: [
       {
+        name: '🎨 PawBoard · 网页版 PureRef 无限灵感板',
+        url: 'https://lingxi-fur.github.io/pawboard/',
+        descZh: '支持 ⌘V 直接贴图、滚轮无限缩放、镜像/灰度明度检查、点图吸色色卡与 2400px 约稿合图导出',
+        descEn: 'Open-source web PureRef infinite moodboard with clipboard paste, flip/grayscale checks & 2400px PNG export',
+      },
+      {
         name: '🎙️ PawTuber · 毛爪桌宠 & OBS 直播挂件',
         url: 'https://lingxi-fur.github.io/pawtuber/',
         descZh: '6 物种矢量捏脸 Bongo 桌宠、鼻子可 Boop、本地麦克风声控开口、OBS 纯透明挂件与 6 表情贴纸包',
