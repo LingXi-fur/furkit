@@ -2,27 +2,35 @@
 import {
   ArrowRight,
   Backpack,
+  Bug,
+  CalendarDays,
   Camera,
   CheckCircle2,
   ClipboardList,
   Compass,
+  Contact,
   Crop,
   Droplets,
   ExternalLink,
   Frame,
   Gift,
   Heart,
+  HeartHandshake,
+  Lightbulb,
   Lock,
+  MessageCircle,
   MessageSquareText,
   Palette,
   Sparkles,
   Zap,
 } from 'lucide-vue-next'
 import type { AppView } from './AppHeader.vue'
+import { GITHUB_DISCUSSIONS_URL, GITHUB_REPO_URL } from '../config/community'
 import { useLocale } from '../i18n'
 
 const emit = defineEmits<{
   navigate: [view: AppView]
+  openFeedback: []
 }>()
 
 const { t } = useLocale()
@@ -76,6 +84,32 @@ const liveTools: Array<{
       '毛摄/画师/装师纯本地排单看板：一键生成隐私打码「1080px 排单进度公示长图 PNG」、智能计算加急与商用买断报价、一键复制防鸽约单确认函。',
     descEn:
       'Local commission & shoot queue tracker with 1080px privacy-masked PNG progress posters, transparent quote builder & anti-flaking terms.',
+  },
+  {
+    id: 'furcard',
+    code: 'FurCard',
+    icon: Contact,
+    iconClass: 'bg-pink-600 text-white',
+    borderClass: 'border border-stone-200 hover:border-pink-400',
+    titleZh: '毛毛电子名片 · FurCard',
+    titleEn: 'FurCard · Suiter ID & Boundaries',
+    descZh:
+      '专治展后返图找不到账号！30 秒生成竖版「手机锁屏返图认领卡」或横版 PVC 挂牌：含社媒矩阵、二维码、互动偏好红绿灯与一键返图认领文案。',
+    descEn:
+      'Create portrait phone-lockscreen photo-claim cards or landscape PVC con badges with social handles, QR code & interaction boundary tags.',
+  },
+  {
+    id: 'furcon',
+    code: 'FurCon',
+    icon: CalendarDays,
+    iconClass: 'bg-cyan-600 text-white',
+    borderClass: 'border border-stone-200 hover:border-cyan-400',
+    titleZh: '兽聚日程与预算 · FurCon',
+    titleEn: 'FurCon · Con Schedule & Budget',
+    descZh:
+      '极兽聚/冬兽聚/你好兽聚多日排程规划，一键导出带「✨可约拍/可抓」标记的 1080px 档期长图 PNG，内置酒店拼房 AA 与参展总预算计算器。',
+    descEn:
+      'Plan multi-day convention schedules, export 1080px shareable PNG timetables with open shoot slots & calculate hotel room-split budgets.',
   },
   {
     id: 'furref',
@@ -224,7 +258,7 @@ const ecosystemLinks = [
         <div class="lg:col-span-7 space-y-5">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5" />
-            {{ t('FurKit v1.2 · 9 大本地工具 + 兽圈生态导航 · 离线可用', 'FurKit v1.2 · 9 Local Tools + Furry Hub · Offline PWA') }}
+            {{ t('FurKit v1.3 · 11 大本地工具 + 生态导航 · 离线可用', 'FurKit v1.3 · 11 Local Tools + Furry Hub · Offline PWA') }}
           </div>
 
           <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.14]">
@@ -234,8 +268,8 @@ const ecosystemLinks = [
           <p class="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-2xl">
             {{
               t(
-                '为 Furry 兽圈打造的本地优先开源工具箱：毛选片（视觉分毛 + 双图连拍对比 + 捞毛拼图 + LR 联动）、徕卡画框防盗、约拍约稿排单、兽设说明书、毛爪大字板、无料拼版、护耳头像、出毛清单与兽装养护全套 9 大工具上线！100% 浏览器本地运行，零上传保护隐私。',
-                'A complete local-first open-source toolbox for the furry community: 9 offline-ready tools covering fursuit proofing, gallery framing, commission queues, ref sheets, con freebies & suit care — zero server uploads.',
+                '为 Furry 兽圈打造的本地优先开源工具箱：毛选片、画框防盗、约稿排单、毛毛电子名片、兽聚日程拼房、兽设说明书、毛爪大字板、无料拼版、护耳头像、出毛清单与兽装养护全套 11 大工具上线！100% 浏览器本地运行，零上传保护隐私。',
+                'A complete local-first open-source toolbox for the furry community: 11 offline-ready tools covering fursuit proofing, photo frames, commission queues, suiter ID cards, con schedules, ref sheets, freebies & suit care.',
               )
             }}
           </p>
@@ -290,10 +324,10 @@ const ecosystemLinks = [
             <div class="flex items-center justify-between">
               <span class="inline-flex items-center gap-2 text-sm font-bold text-white">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                🐾 {{ t('9 大工具覆盖拍毛 / 防盗 / 约单 / 养护全场景', '9 Tools for Photo, Shield, Queue & Con') }}
+                🐾 {{ t('11 大工具覆盖拍毛 / 社交 / 参展 / 约稿全场景', '11 Tools for Photo, Cards, Cons & Art') }}
               </span>
               <span class="text-[11px] font-mono text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">
-                v1.2
+                v1.3
               </span>
             </div>
 
@@ -329,11 +363,11 @@ const ecosystemLinks = [
       </div>
     </section>
 
-    <!-- All 9 Live Tools Grid -->
+    <!-- All 11 Live Tools Grid -->
     <section class="space-y-5">
       <div>
         <h2 class="text-xl sm:text-2xl font-extrabold text-stone-900">
-          {{ t('FurKit 全套工具箱 · 9 大工具全部已上线', 'Complete FurKit Toolbox · All 9 Live') }}
+          {{ t('FurKit 全套工具箱 · 11 大工具全部已上线', 'Complete FurKit Toolbox · All 11 Live') }}
         </h2>
         <p class="text-sm text-stone-600 mt-1">
           {{
@@ -419,6 +453,60 @@ const ecosystemLinks = [
               <ExternalLink class="w-4 h-4 text-stone-400 group-hover:text-amber-600 shrink-0 mt-0.5" />
             </a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open Feedback, Bug Reports & Community Wishlist Banner -->
+    <section class="rounded-3xl bg-gradient-to-br from-amber-50 via-white to-orange-50/70 border border-amber-200/80 p-6 sm:p-8 shadow-xs">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-7 space-y-2.5">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">
+            <HeartHandshake class="w-3.5 h-3.5" />
+            {{ t('开源共建 · 欢迎随时反馈问题与许愿新工具', 'Open Source · Feedback & Feature Wishlist') }}
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-stone-900">
+            {{ t('遇到 Bug、某款相机 RAW 不兼容，或有超赞的小工具点子？', 'Found a Bug, RAW Compatibility Issue, or Have a Tool Idea?') }}
+          </h2>
+          <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+            {{
+              t(
+                '点击下方任意渠道即可直达反馈（支持自动带上当前工具与浏览器诊断信息）；没有 GitHub 账号也可以一键复制极简反馈单，直接私信或发到兽圈群聊！',
+                'Use any channel below to report bugs or wish for new features (auto-fills tool & browser info), or copy a quick text template if you do not have a GitHub account.',
+              )
+            }}
+          </p>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-wrap lg:justify-end gap-2.5">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-zinc-950 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer"
+            @click="emit('openFeedback')"
+          >
+            <Bug class="w-4 h-4" />
+            {{ t('问题反馈 / 一键复制反馈单', 'Report Bug / Copy Template') }}
+          </button>
+
+          <a
+            :href="`${GITHUB_REPO_URL}/issues/new?template=feature_request.md`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm font-bold transition"
+          >
+            <Lightbulb class="w-4 h-4 text-amber-600" />
+            {{ t('许愿新工具', 'Request Feature') }}
+          </a>
+
+          <a
+            :href="GITHUB_DISCUSSIONS_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white hover:bg-sky-50 border border-stone-200 hover:border-sky-300 text-stone-800 text-xs sm:text-sm font-bold transition"
+          >
+            <MessageCircle class="w-4 h-4 text-sky-600" />
+            {{ t('同好交流区 (Discussions)', 'Discussions Forum') }}
+          </a>
         </div>
       </div>
     </section>

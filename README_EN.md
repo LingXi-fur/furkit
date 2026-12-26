@@ -8,10 +8,10 @@
 
 [![Live App](https://img.shields.io/badge/🌐_Launch_App-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
 [![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
-[![Unit Tests](https://img.shields.io/badge/Tests-62_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
+[![Unit Tests](https://img.shields.io/badge/Tests-77_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
-[简体中文](./README.md) · [English](./README_EN.md) · [Contributing](./CONTRIBUTING.md) · [Issues](https://github.com/LingXi-fur/furkit/issues)
+[简体中文](./README.md) · [English](./README_EN.md) · [💬 Discussions](https://github.com/LingXi-fur/furkit/discussions) · [🐛 Feedback / Wishlist](https://github.com/LingXi-fur/furkit/issues/new/choose) · [Contributing](./CONTRIBUTING.md)
 
 </div>
 
@@ -21,13 +21,15 @@
   <img src="./docs/screenshots/01-home.jpg" alt="FurKit Home" width="920" />
 </p>
 
-## ✨ 9 Live Local-First Tools (Zero Uploads, Offline PWA)
+## ✨ 11 Live Local-First Tools (Zero Uploads, Offline PWA)
 
 | Tool | What It Solves | Direct Link |
 | :--- | :--- | :---: |
-| **📸 FurSelect** | Convention fursuit photo workflow: 4-zone local visual auto-grouping by fursuit, side-by-side 2-up burst compare (`C`), EXIF timestamps, JPG+RAW pairing (`NEF/ARW/CR2/CR3/RAF/DNG/RW2/ORF`) & pure-browser RAW preview extraction, Find-This-Fursuiter collages, chat reply parser, Lightroom `.XMP` sidecars & FurTrack tags | [**Launch →**](https://lingxi-fur.github.io/furkit/#furselect) |
+| **📸 FurSelect** | Convention fursuit photo workflow: 4-zone local visual auto-grouping by fursuit, duo/group shot filter, side-by-side 2-up burst compare (`C`), EXIF timestamps, JPG+RAW pairing (`NEF/ARW/CR2/CR3/RAF/DNG/RW2/ORF`) & pure-browser RAW preview extraction, Find-This-Fursuiter collages, chat reply parser, Lightroom `.XMP` sidecars & FurTrack tags | [**Launch →**](https://lingxi-fur.github.io/furkit/#furselect) |
 | **🖼️ FurFrame** | Gallery framing & OC art shield: auto-reads camera EXIF (model, focal length, aperture, shutter, ISO) for Leica/darkroom/polaroid frames, diagonal anti-steal watermarks, subtle anti-AI perturbation, batch ZIP export & 100% automatic GPS/EXIF privacy scrubbing | [**Launch →**](https://lingxi-fur.github.io/furkit/#furframe) |
 | **📋 FurComm** | Local commission & shoot queue manager for photographers, artists & makers: 1080px privacy-masked public queue poster PNG renderer, transparent rush/buyout quote calculator, anti-flaking booking agreement generator & JSON backup | [**Launch →**](https://lingxi-fur.github.io/furkit/#furcomm) |
+| **🪪 FurCard** | Fursuiter ID & return-photo claim card studio: generate 1080×1520 phone lockscreen cards or 1200×750 landscape PVC badges with social handles, optional QR code, color-coded interaction boundaries & 1-click photo-claim text | [**Launch →**](https://lingxi-fur.github.io/furkit/#furcard) |
+| **🗓️ FurCon** | Multi-day convention schedule planner & room-split budget calculator: export 1080px shareable PNG timetables with open shoot slot badges & calculate hotel roommate splits | [**Launch →**](https://lingxi-fur.github.io/furkit/#furcon) |
 | **🎨 FurRef** | Commission-ready fursona ref sheets: click-to-sample eyedropper, auto palette extraction, numbered detail pins with asymmetry warnings, 2400px HD PNG export + copyable commission brief | [**Launch →**](https://lingxi-fur.github.io/furkit/#furref) |
 | **🐺 PawTalk** | Oversized paw-friendly offline communication board (CN / EN / JP), fullscreen high-contrast billboard, speech synthesis, custom phrases & digital con interaction badge | [**Launch →**](https://lingxi-fur.github.io/furkit/#pawtalk) |
 | **🎁 FurPrint** | Millimeter-accurate 300 DPI A4 imposition for round pin badges (`58/75/44mm` with wrap bleed), calling cards, photocards, postcards & stickers, multi-design mixing, crop marks, back-side mirror alignment, 50mm ruler & 1:1 PDF print | [**Launch →**](https://lingxi-fur.github.io/furkit/#furprint) |
@@ -61,9 +63,16 @@ git clone https://github.com/LingXi-fur/furkit.git
 cd furkit
 npm install
 npm run dev    # Local dev server
-npm test       # Run all 14 Vitest test suites (62 tests)
+npm test       # Run all 17 Vitest test suites (77 tests)
 npm run build  # Type-check & build for GitHub Pages
 ```
+
+## 💬 Feedback, Bug Reports & Feature Wishlist
+
+- 🐛 **Bug / Camera RAW Compatibility**: [Open a Bug Issue →](https://github.com/LingXi-fur/furkit/issues/new?template=bug_report.md)
+- 💡 **Feature & Tool Wishlist**: [Request a Feature →](https://github.com/LingXi-fur/furkit/issues/new?template=feature_request.md)
+- 💬 **Community Q&A & Showcase**: [Join GitHub Discussions →](https://github.com/LingXi-fur/furkit/discussions)
+- 📋 **In-App Feedback Button**: Click **Feedback** in the top bar of any tool to auto-fill diagnostics or copy a text template without needing a GitHub account.
 
 ## 📄 License
 

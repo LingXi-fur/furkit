@@ -496,6 +496,20 @@ function handleRestoreSavedSession() {
           </button>
 
           <button
+            v-if="store.multiGroupCount.value > 0"
+            type="button"
+            class="px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer"
+            :class="
+              store.activeGroupId.value === 'multi'
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
+            "
+            @click="store.setActiveGroup('multi')"
+          >
+            👥 {{ t(`多毛合照 (${store.multiGroupCount.value})`, `Duo/Group (${store.multiGroupCount.value})`) }}
+          </button>
+
+          <button
             v-for="g in store.groups.value"
             :key="g.id"
             type="button"

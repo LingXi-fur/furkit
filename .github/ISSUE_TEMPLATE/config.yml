@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 💬 FurKit 同好交流与提问区 (Discussions)
+    url: https://github.com/LingXi-fur/furkit/discussions
+    about: 随便聊聊使用体验、提问、交流毛摄后期技巧，或晒出你用 FurKit 做的兽设卡/无料/名片！
+  - name: 🌐 FurKit 在线工具箱主页
+    url: https://lingxi-fur.github.io/furkit/
+    about: 无需安装，打开即用（支持 PWA 手机离线缓存）

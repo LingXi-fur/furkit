@@ -111,6 +111,9 @@ export function getScopedPhotos(
   if (scopeGroupId === 'ungrouped') {
     return photos.filter((p) => p.groupIds.length === 0)
   }
+  if (scopeGroupId === 'multi') {
+    return photos.filter((p) => p.groupIds.length >= 2)
+  }
 
   const groupPhotos = photos.filter((p) => p.groupIds.includes(scopeGroupId))
   if (!useLocalNumbering) {

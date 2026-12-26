@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import AppHeader, { type AppView } from './components/AppHeader.vue'
+import FeedbackModal from './components/FeedbackModal.vue'
 import ToolboxHome from './components/ToolboxHome.vue'
+import { GITHUB_DISCUSSIONS_URL } from './config/community'
 import { useLocale } from './i18n'
 
 const FurSelectWorkspace = defineAsyncComponent(
@@ -12,6 +14,12 @@ const FurFrameWorkspace = defineAsyncComponent(
 )
 const FurCommWorkspace = defineAsyncComponent(
   () => import('./modules/furcomm/FurCommWorkspace.vue'),
+)
+const FurCardWorkspace = defineAsyncComponent(
+  () => import('./modules/furcard/FurCardWorkspace.vue'),
+)
+const FurConWorkspace = defineAsyncComponent(
+  () => import('./modules/furcon/FurConWorkspace.vue'),
 )
 const FurRefWorkspace = defineAsyncComponent(
   () => import('./modules/furref/FurRefWorkspace.vue'),
@@ -39,6 +47,8 @@ const VALID_VIEWS: AppView[] = [
   'furselect',
   'furframe',
   'furcomm',
+  'furcard',
+  'furcon',
   'furref',
   'pawtalk',
   'furprint',
@@ -46,6 +56,21 @@ const VALID_VIEWS: AppView[] = [
   'furpack',
   'furcare',
 ]
+
+const VIEW_LABELS: Record<AppView, string> = {
+  home: 'FurKit 首页',
+  furselect: 'FurSelect 毛选片',
+  furframe: 'FurFrame 画框防盗',
+  furcomm: 'FurComm 约稿排单',
+  furcard: 'FurCard 电子名片',
+  furcon: 'FurCon 兽聚日程',
+  furref: 'FurRef 兽设说明书',
+  pawtalk: 'PawTalk 毛爪大字板',
+  furprint: 'FurPrint 无料拼版',
+  furavatar: 'FurAvatar 护耳头像',
+  furpack: 'FurPack 出毛清单',
+  furcare: 'FurCare 养护毛料',
+}
 
 function readHashView(): AppView {
   if (typeof window === 'undefined') return 'home'
@@ -55,6 +80,8 @@ function readHashView(): AppView {
 }
 
 const activeView = ref<AppView>(readHashView())
+const feedbackOpen = ref(false)
+const activeToolLabel = computed(() => VIEW_LABELS[activeView.value] || 'FurKit')
 
 function navigate(view: AppView) {
   activeView.value = view
@@ -74,13 +101,23 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
 
 <template>
   <div class="min-h-screen flex flex-col">
-    <AppHeader :active-view="activeView" @navigate="navigate" />
+    <AppHeader
+      :active-view="activeView"
+      @navigate="navigate"
+      @open-feedback="feedbackOpen = true"
+    />
 
     <div class="flex-1">
-      <ToolboxHome v-if="activeView === 'home'" @navigate="navigate" />
+      <ToolboxHome
+        v-if="activeView === 'home'"
+        @navigate="navigate"
+        @open-feedback="feedbackOpen = true"
+      />
       <FurSelectWorkspace v-else-if="activeView === 'furselect'" />
       <FurFrameWorkspace v-else-if="activeView === 'furframe'" />
       <FurCommWorkspace v-else-if="activeView === 'furcomm'" />
+      <FurCardWorkspace v-else-if="activeView === 'furcard'" />
+      <FurConWorkspace v-else-if="activeView === 'furcon'" />
       <FurRefWorkspace v-else-if="activeView === 'furref'" />
       <PawTalkWorkspace v-else-if="activeView === 'pawtalk'" />
       <FurPrintWorkspace v-else-if="activeView === 'furprint'" />
@@ -92,13 +129,39 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
     <footer class="border-t border-stone-200/80 bg-white/70 mt-12">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
         <p>
-          🐾 <strong class="text-stone-700">FurKit v1.2 · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
-          — {{ t('全套 9 大工具永久免费 · MIT 开源 · 所有图片与数据仅在浏览器本地处理', 'All 9 tools free forever · MIT Open Source · Local Browser Only') }}
+          🐾 <strong class="text-stone-700">FurKit v1.3 · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
+          — {{ t('全套 11 大工具永久免费 · MIT 开源 · 100% 浏览器本地处理', 'All 11 tools free forever · MIT Open Source · Local Browser Only') }}
         </p>
-        <p>
-          {{ t('已启用 PWA 离线缓存，支持添加到手机主屏幕在展馆无网使用', 'PWA offline cache enabled — add to phone Home Screen for zero-signal con halls') }}
-        </p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            class="font-bold text-amber-700 hover:text-amber-800 hover:underline cursor-pointer"
+            @click="feedbackOpen = true"
+          >
+            💬 {{ t('问题反馈 / 新功能许愿', 'Feedback & Wishlist') }}
+          </button>
+          <span class="text-stone-300">·</span>
+          <a
+            :href="GITHUB_DISCUSSIONS_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-semibold text-stone-600 hover:text-stone-900 hover:underline"
+          >
+            {{ t('Discussions 交流区', 'Discussions') }}
+          </a>
+          <span class="text-stone-300 hidden sm:inline">·</span>
+          <span class="hidden sm:inline">
+            {{ t('PWA 离线缓存已开启', 'Offline PWA Enabled') }}
+          </span>
+        </div>
       </div>
     </footer>
+
+    <FeedbackModal
+      :open="feedbackOpen"
+      :active-tool-id="activeView"
+      :active-tool-label="activeToolLabel"
+      @close="feedbackOpen = false"
+    />
   </div>
 </template>

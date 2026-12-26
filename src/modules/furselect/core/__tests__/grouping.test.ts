@@ -73,6 +73,9 @@ describe('grouping (毛毛分组、时间间隔预分簇与会话持久化)', ()
 
     const ungrouped = getScopedPhotos(photos, 'ungrouped', { prefix: '', minDigits: 2, startAt: 1 })
     expect(ungrouped.map((p) => p.id)).toEqual(['p4'])
+
+    const multi = getScopedPhotos(photos, 'multi', { prefix: '', minDigits: 2, startAt: 1 })
+    expect(multi.map((p) => p.id)).toEqual(['p3'])
   })
 
   it('serializes, parses, and reconciles a session snapshot across browser reloads', () => {

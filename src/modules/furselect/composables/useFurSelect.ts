@@ -329,7 +329,13 @@ export function useFurSelect() {
   )
 
   const activeGroup = computed<FursuiterGroup | null>(() => {
-    if (activeGroupId.value === 'all' || activeGroupId.value === 'ungrouped') return null
+    if (
+      activeGroupId.value === 'all' ||
+      activeGroupId.value === 'ungrouped' ||
+      activeGroupId.value === 'multi'
+    ) {
+      return null
+    }
     return groups.value.find((g) => g.id === activeGroupId.value) ?? null
   })
 
@@ -346,6 +352,10 @@ export function useFurSelect() {
 
   const ungroupedCount = computed(
     () => photos.value.filter((p) => p.groupIds.length === 0).length,
+  )
+
+  const multiGroupCount = computed(
+    () => photos.value.filter((p) => p.groupIds.length >= 2).length,
   )
 
   const unfoundGroups = computed(() => groups.value.filter((g) => g.status === 'finding'))
@@ -1118,6 +1128,7 @@ export function useFurSelect() {
     scopedSelectedPhotos,
     scopedSelectedCount,
     ungroupedCount,
+    multiGroupCount,
     unfoundGroups,
     groupPhotoCounts,
     savedDirectory,

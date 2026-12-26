@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import {
   Backpack,
+  CalendarDays,
   Camera,
   ClipboardList,
+  Contact,
   Crop,
   Droplets,
   Frame,
   Gift,
   Globe,
   Home,
+  MessageSquarePlus,
   MessageSquareText,
   Palette,
   ShieldCheck,
@@ -20,6 +23,8 @@ export type AppView =
   | 'furselect'
   | 'furframe'
   | 'furcomm'
+  | 'furcard'
+  | 'furcon'
   | 'furref'
   | 'pawtalk'
   | 'furprint'
@@ -33,6 +38,7 @@ defineProps<{
 
 const emit = defineEmits<{
   navigate: [view: AppView]
+  openFeedback: []
 }>()
 
 const { t, toggleLocale, isZh } = useLocale()
@@ -42,6 +48,8 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
   { id: 'furselect', icon: Camera, zh: '毛选片', en: 'FurSelect' },
   { id: 'furframe', icon: Frame, zh: '画框防盗', en: 'FurFrame' },
   { id: 'furcomm', icon: ClipboardList, zh: '约稿排单', en: 'FurComm' },
+  { id: 'furcard', icon: Contact, zh: '电子名片', en: 'FurCard' },
+  { id: 'furcon', icon: CalendarDays, zh: '兽聚日程', en: 'FurCon' },
   { id: 'furref', icon: Palette, zh: '兽设卡', en: 'FurRef' },
   { id: 'pawtalk', icon: MessageSquareText, zh: '毛爪板', en: 'PawTalk' },
   { id: 'furprint', icon: Gift, zh: '无料拼版', en: 'FurPrint' },
@@ -80,7 +88,7 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
           <div class="flex items-center gap-1.5">
             <span class="font-extrabold text-base tracking-tight text-stone-900">FurKit</span>
             <span class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
-              v1.2
+              v1.3
             </span>
           </div>
           <p class="text-[11px] text-stone-500">
@@ -113,11 +121,21 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
       <!-- Right Actions -->
       <div class="flex items-center gap-1.5 shrink-0">
         <span
-          class="hidden xl:inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full"
+          class="hidden 2xl:inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full"
         >
           <ShieldCheck class="w-3.5 h-3.5" />
           {{ t('100% 本地', 'Local-Only') }}
         </span>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-900 transition cursor-pointer"
+          :title="t('问题反馈 / 新功能许愿', 'Feedback & Feature Wishlist')"
+          @click="emit('openFeedback')"
+        >
+          <MessageSquarePlus class="w-3.5 h-3.5 text-amber-700" />
+          <span class="hidden sm:inline">{{ t('反馈', 'Feedback') }}</span>
+        </button>
 
         <button
           type="button"
