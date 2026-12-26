@@ -14,6 +14,7 @@ import {
   MessageSquarePlus,
   MessageSquareText,
   Palette,
+  Search,
   ShieldCheck,
 } from 'lucide-vue-next'
 import { useLocale } from '../i18n'
@@ -39,6 +40,7 @@ defineProps<{
 const emit = defineEmits<{
   navigate: [view: AppView]
   openFeedback: []
+  openSearch: []
 }>()
 
 const { t, toggleLocale, isZh } = useLocale()
@@ -126,6 +128,16 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
           <ShieldCheck class="w-3.5 h-3.5" />
           {{ t('100% 本地', 'Local-Only') }}
         </span>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-600 transition cursor-pointer"
+          :title="t('快速搜索切换工具 (⌘K / Ctrl+K)', 'Quick Search Tools (⌘K / Ctrl+K)')"
+          @click="emit('openSearch')"
+        >
+          <Search class="w-3.5 h-3.5 text-stone-500" />
+          <span class="hidden md:inline font-mono text-[11px] text-stone-400">⌘K</span>
+        </button>
 
         <button
           type="button"

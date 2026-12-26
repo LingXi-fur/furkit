@@ -8,7 +8,7 @@
 
 [![Live Demo](https://img.shields.io/badge/🌐_在线直接使用-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
 [![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
-[![Unit Tests](https://img.shields.io/badge/Tests-77_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#%E6%9C%AC%E5%9C%B0%E5%BC%80%E5%8F%91%E4%B8%8E%E6%B5%8B%E8%AF%95)
+[![Unit Tests](https://img.shields.io/badge/Tests-80_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#%E6%9C%AC%E5%9C%B0%E5%BC%80%E5%8F%91%E4%B8%8E%E6%B5%8B%E8%AF%95)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
 [![Vue 3](https://img.shields.io/badge/Vue-3.5-42b883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
@@ -89,7 +89,7 @@ npm install
 # 启动本地开发服务器
 npm run dev
 
-# 运行全部 17 组单元测试（77 个用例）
+# 运行全部 18 组单元测试（80 个用例）
 npm test
 
 # 类型检查 + 生产构建

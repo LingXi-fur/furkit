@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import AppHeader, { type AppView } from './components/AppHeader.vue'
+import CommandPalette from './components/CommandPalette.vue'
 import FeedbackModal from './components/FeedbackModal.vue'
 import ToolboxHome from './components/ToolboxHome.vue'
 import { GITHUB_DISCUSSIONS_URL } from './config/community'
@@ -81,6 +82,7 @@ function readHashView(): AppView {
 
 const activeView = ref<AppView>(readHashView())
 const feedbackOpen = ref(false)
+const searchOpen = ref(false)
 const activeToolLabel = computed(() => VIEW_LABELS[activeView.value] || 'FurKit')
 
 function navigate(view: AppView) {
@@ -95,8 +97,21 @@ function onHashChange() {
   activeView.value = readHashView()
 }
 
-onMounted(() => window.addEventListener('hashchange', onHashChange))
-onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
+function onGlobalKeydown(e: KeyboardEvent) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    searchOpen.value = !searchOpen.value
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('hashchange', onHashChange)
+  window.addEventListener('keydown', onGlobalKeydown)
+})
+onUnmounted(() => {
+  window.removeEventListener('hashchange', onHashChange)
+  window.removeEventListener('keydown', onGlobalKeydown)
+})
 </script>
 
 <template>
@@ -105,6 +120,7 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
       :active-view="activeView"
       @navigate="navigate"
       @open-feedback="feedbackOpen = true"
+      @open-search="searchOpen = true"
     />
 
     <div class="flex-1">
@@ -162,6 +178,13 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
       :active-tool-id="activeView"
       :active-tool-label="activeToolLabel"
       @close="feedbackOpen = false"
+    />
+
+    <CommandPalette
+      :open="searchOpen"
+      @close="searchOpen = false"
+      @select-tool="navigate"
+      @open-feedback="feedbackOpen = true"
     />
   </div>
 </template>

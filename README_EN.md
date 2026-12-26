@@ -8,7 +8,7 @@
 
 [![Live App](https://img.shields.io/badge/🌐_Launch_App-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
 [![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
-[![Unit Tests](https://img.shields.io/badge/Tests-77_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
+[![Unit Tests](https://img.shields.io/badge/Tests-80_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
 [简体中文](./README.md) · [English](./README_EN.md) · [💬 Discussions](https://github.com/LingXi-fur/furkit/discussions) · [🐛 Feedback / Wishlist](https://github.com/LingXi-fur/furkit/issues/new/choose) · [Contributing](./CONTRIBUTING.md)
@@ -63,7 +63,7 @@ git clone https://github.com/LingXi-fur/furkit.git
 cd furkit
 npm install
 npm run dev    # Local dev server
-npm test       # Run all 17 Vitest test suites (77 tests)
+npm test       # Run all 18 Vitest test suites (80 tests)
 npm run build  # Type-check & build for GitHub Pages
 ```
 
