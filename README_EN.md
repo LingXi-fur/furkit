@@ -1,32 +1,68 @@
+<div align="center">
+
+<img src="./public/favicon.svg" width="84" height="84" alt="FurKit Logo" />
+
 # 🐾 FurKit — Local-First Open-Source Furry Toolbox
 
-> Free forever · Ad-free · No sign-up · **100% browser-local processing** for fursuiters, fursuit photographers, and artists.
+**Free forever · Ad-free · No sign-up · 100% browser-local & offline-ready tools for fursuiters, photographers, makers, and artists**
 
-🌐 **Live App**: [https://lingxi-fur.github.io/furkit/](https://lingxi-fur.github.io/furkit/) · [中文文档](./README.md) · [Contributing](./CONTRIBUTING.md)
+[![Live App](https://img.shields.io/badge/🌐_Launch_App-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
+[![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
+[![Unit Tests](https://img.shields.io/badge/Tests-52_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
-## ✨ Complete Suite: 7 Offline-Capable Tools + Community Directory (v1.1)
+[简体中文](./README.md) · [English](./README_EN.md) · [Contributing](./CONTRIBUTING.md) · [Issues](https://github.com/LingXi-fur/furkit/issues)
 
-1. **📸 FurSelect** — 4-zone local visual auto-grouping, EXIF timestamps, JPG+RAW pairing & RAW preview extraction, Find-This-Fursuiter collages + exportable directory, batch contact sheets ZIP, chat reply parser, Lightroom `.XMP` sidecars, cloud delivery link formatting & FurTrack tag generator.
-2. **🎨 FurRef** — Click-to-sample eyedropper & auto palette extraction, numbered detail pins with asymmetry warnings, 2400px HD PNG export + copyable commission brief & JSON backup.
-3. **🐺 PawTalk** — Oversized paw-friendly offline buttons in CN/EN/JP, fullscreen high-contrast mode, speech synthesis, custom phrases & digital con interaction badge.
-4. **🎁 FurPrint** — Millimeter-accurate 300 DPI A4 imposition for 58/75/44mm round pin badges (with wrap bleed), 90×54mm calling cards, 54×86mm photocards, 140×95mm postcards & round stickers, multi-design mixing, crop marks, back-side mirror alignment, 50mm ruler & 1:1 A4 PDF print.
-5. **🖼️ FurAvatar** — Simultaneous circle/squircle/frame-safe preview with automatic blurred backdrop padding to save tall ears & horns, exporting 1024×1024 HD PNG/JPG.
-6. **🧳 FurPack** — Smart packing checklists for fullsuit/partial, overnight trips, photography & handler kits with saved progress.
-7. **🧼 FurCare** — Faux-fur yardage & cost estimator (accounting for fur grain & multi-color waste), foam/3D-resin/bodysuit washing guides & strict don'ts, plus a local wear/wash care diary with wash reminders.
+</div>
 
-## 🚀 Quick Start
+---
+
+<p align="center">
+  <img src="./docs/screenshots/01-home.jpg" alt="FurKit Home" width="920" />
+</p>
+
+## ✨ 7 Live Local-First Tools (Zero Uploads, Offline PWA)
+
+| Tool | What It Solves | Direct Link |
+| :--- | :--- | :---: |
+| **📸 FurSelect** | Convention fursuit photo workflow: 4-zone local visual auto-grouping by fursuit, EXIF timestamps, JPG+RAW pairing (`NEF/ARW/CR2/CR3/RAF/DNG/RW2/ORF`) & pure-browser embedded RAW preview extraction, Find-This-Fursuiter collages + exportable contact book, chat reply parser, Lightroom `.XMP` keyword/star sidecars, cloud links & FurTrack tags | [**Launch →**](https://lingxi-fur.github.io/furkit/#furselect) |
+| **🎨 FurRef** | Commission-ready fursona ref sheets: click-to-sample eyedropper, auto palette extraction, numbered detail pins with asymmetry warnings, 2400px HD PNG export + copyable commission brief | [**Launch →**](https://lingxi-fur.github.io/furkit/#furref) |
+| **🐺 PawTalk** | Oversized paw-friendly offline communication board (CN / EN / JP), fullscreen high-contrast billboard, speech synthesis, custom phrases & digital con interaction badge | [**Launch →**](https://lingxi-fur.github.io/furkit/#pawtalk) |
+| **🎁 FurPrint** | Millimeter-accurate 300 DPI A4 imposition for round pin badges (`58/75/44mm` with wrap bleed), calling cards, photocards, postcards & stickers, multi-design mixing, crop marks, back-side mirror alignment, 50mm ruler & 1:1 PDF print | [**Launch →**](https://lingxi-fur.github.io/furkit/#furprint) |
+| **🖼️ FurAvatar** | Ear-safe avatar cropper: simultaneous circle/squircle/frame-safe preview + automatic blurred backdrop padding when zooming out to save tall ears and horns (`1024×1024` HD export) | [**Launch →**](https://lingxi-fur.github.io/furkit/#furavatar) |
+| **🧳 FurPack** | Smart convention packing checklist for fullsuit/partial, overnight cons, photographer & handler kits with saved progress | [**Launch →**](https://lingxi-fur.github.io/furkit/#furpack) |
+| **🧼 FurCare** | Faux-fur yardage & cost estimator (accounting for fur grain & pattern waste), foam/3D-resin/bodysuit washing guides & strict don'ts, plus local wear/wash maintenance log | [**Launch →**](https://lingxi-fur.github.io/furkit/#furcare) |
+
+---
+
+## 🖼️ Screenshots
+
+| ✨ Visual Auto-Grouping by Fursuit | 🐾 Find-This-Fursuiter Collage & Social Post |
+| :---: | :---: |
+| <img src="./docs/screenshots/02-furselect-autogroup.jpg" alt="Visual Auto Grouping" width="460" /> | <img src="./docs/screenshots/03-furselect-find.jpg" alt="Find Fursuiter Collage" width="460" /> |
+
+| 🎨 FurRef Reference Sheet Builder | 🎁 FurPrint 300 DPI A4 Badge Imposition |
+| :---: | :---: |
+| <img src="./docs/screenshots/04-furref.jpg" alt="FurRef Builder" width="460" /> | <img src="./docs/screenshots/05-furprint.jpg" alt="FurPrint A4 Studio" width="460" /> |
+
+---
+
+## 🔒 Privacy & Offline First
+
+- **Zero Server Uploads**: Every RAW photo, fursona image, and contact entry is processed strictly inside your browser memory or `localStorage`.
+- **Offline PWA**: Lazy-loaded per-tool bundles (41 kB gzip shell) + Service Worker caching let you add FurKit to your phone Home Screen and use PawTalk / FurPack / FurSelect even inside zero-signal convention halls.
+
+## 🛠️ Local Development
 
 ```bash
+git clone https://github.com/LingXi-fur/furkit.git
+cd furkit
 npm install
-npm run dev     # Local dev server
-npm test        # Run Vitest unit tests
-npm run build   # Build static site for GitHub Pages
+npm run dev    # Local dev server
+npm test       # Run all 12 Vitest test suites (52 tests)
+npm run build  # Type-check & build for GitHub Pages
 ```
-
-## 🌐 Deploy to GitHub Pages
-
-Push to `main`, then enable **Settings → Pages → Source: GitHub Actions**. The included `.github/workflows/deploy.yml` runs tests, builds, and deploys automatically.
 
 ## 📄 License
 
-[MIT](./LICENSE)
+[MIT](./LICENSE) — Stars, issues, translations, and PRs are warmly welcomed!

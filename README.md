@@ -1,97 +1,136 @@
+<div align="center">
+
+<img src="./public/favicon.svg" width="84" height="84" alt="FurKit Logo" />
+
 # 🐾 FurKit · 毛毛工具箱
 
-> 永久免费 · 开源 · 无广告 · 无需注册 · **100% 浏览器本地处理** 的 Furry 兽圈实用工具箱
+**永久免费 · 开源 · 无广告 · 无需注册 · 100% 浏览器本地处理的 Furry 兽圈实用工具箱**
 
-🌐 **在线使用**：[https://lingxi-fur.github.io/furkit/](https://lingxi-fur.github.io/furkit/) · [English README](./README_EN.md) · [参与贡献](./CONTRIBUTING.md)
+[![Live Demo](https://img.shields.io/badge/🌐_在线直接使用-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
+[![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
+[![Unit Tests](https://img.shields.io/badge/Tests-52_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#%E6%9C%AC%E5%9C%B0%E5%BC%80%E5%8F%91%E4%B8%8E%E6%B5%8B%E8%AF%95)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
-FurKit 致力于用小而精的开源前端工具解决兽迷、毛摄与画师的日常真实痛点。所有图片、RAW 文件与兽设资料**仅在你的浏览器本地处理，绝不上传任何服务器**，保护兽设与拍摄原片隐私。
+[![Vue 3](https://img.shields.io/badge/Vue-3.5-42b883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06b6d4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![PWA Offline](https://img.shields.io/badge/PWA-展馆离线可用-7c3aed?logo=pwa&logoColor=white)](https://lingxi-fur.github.io/furkit/)
+[![Privacy](https://img.shields.io/badge/Privacy-100%25_本地零上传-16a34a)](#%E9%9A%90%E7%A7%81%E4%B8%8E%E7%A6%BB%E7%BA%BF%E6%89%BF%E8%AF%BA)
 
----
+[简体中文](./README.md) · [English](./README_EN.md) · [参与贡献](./CONTRIBUTING.md) · [提交建议 / 反馈](https://github.com/LingXi-fur/furkit/issues)
 
-## ✨ 已上线全套 7 大实用工具 + 兽圈生态导航（v1.1 · 支持 PWA 展馆离线使用）
-
-### 1. 📸 毛选片 FurSelect（毛摄视觉分毛 · 捞毛拼图 · Lightroom 联动）
-- **4 分区本地视觉自动按毛毛分组**（耳冠/面部/颈饰/服装 + 自动背景抑制）+ **EXIF 真实快门时间与相机型号解析** + 单图一键 **「🔎 找同只毛」** + Shift 连选 & 大图 `1~9` 键归组 + 合照多标签 + `.furselect.json` 工程保存。
-- **专治找不到社媒账号**：一键合成带 `A/B/C` 编号的「兽聚捞毛寻人拼图」与小红书/微博/B站/QQ群配文，内置百度识图/Google Lens/Yandex/小红书/B站/微博/FurTrack 寻毛入口与可 JSON 备份的本地毛毛通讯录。
-- **批量出选片表 & QQ 中文回复解析**：支持一键导出全展各毛毛独立选片表 ZIP，整段粘贴 QQ 记录自动识别范围与反选排除。
-- **Lightroom Classic 深度联动 & 网盘/FurTrack 交付**：一键导出 `.XMP` 侧车包（毛毛名关键词 + 兽聚标签 + 5 星/色标）、LR 筛选串、按毛毛建子目录挑片脚本；返图署名支持附带**夸克网盘/百度网盘/奶牛快传提取码**及 **FurTrack 国际图库规范标签**一键生成。
-
-### 2. 🎨 兽设说明书生成器 FurRef
-- 上传设图点击任意部位**精准吸色**或一键自动提取主色板，支持在图片上插编号图钉标注细节并高亮**⚠️ 左右不对称 / 易画反提醒**，一键导出 `2400×1600` 横版 / `1600×2250` 竖版高清约稿说明图、复制纯文字约稿单及 `.furref.json` 备份。
-
-### 3. 🐺 毛爪大字板 PawTalk
-- 专为戴毛爪设计的离线超大按钮，支持中 / 英 / 日三语切换、全屏巨幅展示、强光反转、语音播报、自定义短语与**全屏电子兽名牌**（含社媒账号与可合影/抱抱/禁摸头互动偏好）。
-
-### 4. 🎁 兽聚无料制作工坊 FurPrint
-- 零 PS 毫米级 **300 DPI A4 自动满排**：支持 `58mm / 75mm / 44mm` 圆形吧唧（自动带 5–6mm 卷边出血圈！）、`90×54mm` 交换名片、`54×86mm` 小卡透卡、`140×95mm` 明信片与 `55mm` 圆形贴纸，支持多图混拼、四角裁切线、双面打印镜像对齐、底部 `50mm` 1:1 实寸校准标尺与一键打印/导出 A4 PDF。
-
-### 5. 🖼️ 护耳头像裁剪器 FurAvatar
-- 同时实时预览 QQ/B站正圆、微信圆角方形、聊天小图与头像挂件安全圈；缩小时自动启用**同图虚化无缝补边**保住高兽耳与龙角，一键导出 `1024×1024` 高清图。
-
-### 6. 🧳 出毛行李检查器 FurPack
-- 按全装/半装/仅毛头、一日展/跨城过夜、毛摄器材包、毛保包自动生成打勾清单，本地保存进度、支持自定义与文字导出。
-
-### 7. 🧼 兽装养护 & 毛料成本计算器 FurCare
-- **毛料用量与制作成本估算**（综合体型、尾巴大小、毛流方向与多色花纹 1.18x–1.35x 损耗及修补余量）；**海绵/3D打印树脂兽头/兽身/爪尾洗护步骤与防毁毛红线禁忌速查**；**本地保养日记**（连续穿戴 ≥ 3 次自动提醒安排深洗）。
-
-### 🧭 内置兽圈实用生态导航
-- 整合 **FEC·兽展日历 (`furrycons.cn`)**、**极兽聚/冬兽聚 (`furrychina.com`)**、**你好兽聚 (`hi-furry.cn`)**、**FurTrack 国际兽装图库**、**WikiFur 中文百科**、**WildDream 创作站** 等常用实用入口。
+</div>
 
 ---
 
-## 🗺️ FurKit 工具箱全景
+<p align="center">
+  <img src="./docs/screenshots/01-home.jpg" alt="FurKit 毛毛工具箱主页" width="920" />
+</p>
 
-```text
-🐾 FurKit 毛毛工具箱 v1.1
-├── 📸 FurSelect   毛摄选片、视觉分毛、捞毛拼图与 Lightroom 联动  ✅ 已上线
-├── 🎨 FurRef      兽设说明书生成器（点图吸色 + 不对称标注）       ✅ 已上线
-├── 🐺 PawTalk     毛爪大字板与电子兽名牌（三语 + 语音 + 离线）    ✅ 已上线
-├── 🎁 FurPrint    兽聚无料 A4 300DPI 毫米自动拼版工坊            ✅ 已上线
-├── 🖼️ FurAvatar   护耳头像裁剪器（虚化补边 + 安全圈预览）        ✅ 已上线
-├── 🧳 FurPack     出毛行李检查清单（全装/半装/毛摄/毛保预设）     ✅ 已上线
-└── 🧼 FurCare     兽装毛料成本估算、洗护禁忌速查与保养日记        ✅ 已上线
-```
+## 🚀 7 大工具直达（打开即用，手机可添加至主屏幕离线运行）
+
+| 工具 | 解决什么兽圈痛点 | 直达链接 |
+| :--- | :--- | :---: |
+| **📸 毛选片 `FurSelect`** | 兽聚拍几百张混片：4 分区本地视觉自动按毛毛分组、JPG+RAW 配对、纯 RAW 内嵌预览提取、兽聚捞毛寻人拼图、QQ 中文回复解析、Lightroom `.XMP` 关键词星标与网盘返图署名 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furselect) |
+| **🎨 兽设说明书 `FurRef`** | 约稿设图散落：点图精准吸色 + 自动色板、插图钉标注异瞳与左右不对称红点提醒、导出 `2400px` 画师直用高清约稿说明图与文字单 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furref) |
+| **🐺 毛爪大字板 `PawTalk`** | 戴毛头难说话、戴爪子难打字：超大防误触按钮、中/英/日三语全屏巨幅显示、语音播报、自定义短语与全屏电子兽名牌 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#pawtalk) |
+| **🎁 无料拼版工坊 `FurPrint`** | 不会 PS 排无料：300 DPI 毫米级 A4 自动满排 `58/75/44mm` 吧唧（含卷边出血圈）、名片、小卡、明信片与贴纸多图混拼，带裁切线、50mm 标尺与 1:1 PDF 打印 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furprint) |
+| **🖼️ 护耳头像裁剪 `FurAvatar`** | 头像总把兽耳/龙角切掉：同步预览正圆/圆角/挂件安全圈，缩小自动启用「同图虚化无缝补边」，导出 `1024px` 高清头像 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furavatar) |
+| **🧳 出毛行李清单 `FurPack`** | 去兽聚老忘带风扇/毛爪/头套：按全装/半装/一日展/过夜/毛摄包/毛保包智能生成打勾清单并本地保存进度 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furpack) |
+| **🧼 养护与毛料计算 `FurCare`** | 买毛算不准米数 & 怕洗坏毛：毛料用量与制作成本估算、海绵/3D 打印兽头洗护禁忌速查、出毛保养日记（自动提醒深洗） | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furcare) |
+
+> 🧭 首页还内置了**兽圈实用生态导航**，一键直达 **FEC·兽展日历 (`furrycons.cn`)**、**极兽聚/冬兽聚 (`furrychina.com`)**、**你好兽聚 (`hi-furry.cn`)**、**FurTrack**、**WikiFur 中文百科** 与 **WildDream 创作站**。
 
 ---
 
-## 🚀 本地运行与测试
+## 🖼️ 实机界面一览
+
+### 1. 📸 毛选片 FurSelect — 本地视觉自动按毛毛分组 & 兽聚捞毛寻人拼图
+
+- **零下载本地视觉识毛**：针对兽装高辨识度配色与结构，采用 **耳冠 / 面部眼睛 / 颈饰围巾 / 服装躯干** 4 分区特征 + 自动展馆背景抑制 + 轻度白平衡校正；拖动精细度滑块毫秒级实时预览分组，并支持悬停单图一键 **「🔎 找同只毛」**！
+- **专治「返图找不到毛毛社媒账号」**：一键收集所有「待捞毛」毛毛封面生成 `A / B / C` 编号寻人拼图与小红书 / 微博 / B站 / QQ 返图群文案，配套可 JSON 备份的本地毛毛社媒通讯录。
+- **深度联动 Lightroom Classic**：自动读取 JPG / RAW 前 64KB 内的 **EXIF 真实快门时间与机型**；一键导出 `.XMP` 侧车包（写入毛毛名关键词 + 兽聚名 + 5 星/色标）、一键复制 LR 筛选串、按毛毛建子目录挑片脚本，并支持附带**夸克网盘 / 百度网盘 / 奶牛快传**提取码与 **FurTrack 规范标签**。
+
+| ✨ 按不同毛毛自动视觉分组（毫秒级精细度微调） | 🐾 一键生成「兽聚捞毛寻人拼图」与平台配文 |
+| :---: | :---: |
+| <img src="./docs/screenshots/02-furselect-autogroup.jpg" alt="视觉自动按毛毛分组" width="460" /> | <img src="./docs/screenshots/03-furselect-find.jpg" alt="兽聚捞毛寻人拼图" width="460" /> |
+
+### 2. 🎨 兽设说明书 FurRef & 🎁 兽聚无料 A4 拼版工坊 FurPrint
+
+| 🎨 兽设说明书（点图吸色 + 左右不对称图钉标注） | 🎁 无料工坊（58mm 吧唧含卷边出血 A4 满排） |
+| :---: | :---: |
+| <img src="./docs/screenshots/04-furref.jpg" alt="兽设说明书生成器" width="460" /> | <img src="./docs/screenshots/05-furprint.jpg" alt="兽聚无料A4拼版工坊" width="460" /> |
+
+---
+
+## 🔒 隐私与离线承诺
+
+- **100% 浏览器本地处理**：所有设图、拍摄原片（包括 Nikon `.NEF`、Sony `.ARW`、Canon `.CR2/.CR3`、Fujifilm `.RAF`、`.DNG`、`.RW2`、`.ORF`）、通讯录与保养记录**完全在你的本地设备内存中运行或保存在浏览器 `localStorage`，绝不上传至任何服务器**。
+- **PWA 展馆离线可用**：已注册 Service Worker 离线缓存并按模块路由懒加载（首屏核心仅 **41 kB gzip**），手机打开 https://lingxi-fur.github.io/furkit/ 点击「添加到主屏幕」，进无信号场馆也能离线打开毛爪大字板与出毛清单！
+
+---
+
+## 🛠️ 本地开发与测试
 
 环境要求：Node.js 20+
 
 ```bash
+# 克隆仓库
+git clone https://github.com/LingXi-fur/furkit.git
+cd furkit
+
 # 安装依赖
 npm install
 
 # 启动本地开发服务器
 npm run dev
 
-# 运行核心引擎单元测试（回复解析 / JPG+RAW配对 / RAW预览提取 / 导出与署名）
+# 运行全部 12 组单元测试（52 个用例）
 npm test
 
-# 构建生产静态包
+# 类型检查 + 生产构建
 npm run build
+```
+
+### 🌐 30 秒 Fork 并部署你自己的版本
+
+本项目已内置 [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)：
+1. 点击右上角 **Fork** 本仓库。
+2. 在你的仓库打开 **Settings → Pages → Build and deployment**，将 **Source** 选择为 **GitHub Actions**。
+3. 推送到 `main` 分支后，Actions 会自动执行单测、构建并发布到你的 GitHub Pages！
+
+---
+
+## 📂 项目结构
+
+```text
+furkit/
+├── public/
+│   ├── demo/                 # 内置原创 AI 兽聚演示样例图（零隐私风险）
+│   ├── manifest.webmanifest  # PWA 清单
+│   └── sw.js                 # 离线缓存 Service Worker
+├── src/
+│   ├── components/           # 工具箱主页、导航栏与兽圈生态导航
+│   ├── i18n/                 # 中 / 英双语切换
+│   └── modules/
+│       ├── furselect/        # 📸 毛选片（回复解析 / JPG+RAW 配对 / RAW 内嵌预览 / EXIF / 4分区视觉聚类 / 捞毛拼图 / LR XMP）
+│       ├── furref/           # 🎨 兽设说明书（色板提取 / 点图吸色 / 图钉标注 / 2400px PNG 导出）
+│       ├── pawtalk/          # 🐺 毛爪大字板（三语 / 语音 / 全屏电子名牌）
+│       ├── furprint/         # 🎁 兽聚无料 A4 300DPI 毫米级自动拼版
+│       ├── furavatar/        # 🖼️ 护耳虚化补边头像裁剪器
+│       ├── furpack/          # 🧳 出毛行李智能检查器
+│       └── furcare/          # 🧼 兽装毛料用量成本估算、洗护指南与保养日记
+└── .github/workflows/deploy.yml
 ```
 
 ---
 
-## 🌐 一键部署到 GitHub Pages
+## 🤝 参与共建
 
-本项目已内置 `.github/workflows/deploy.yml` 自动测试与部署工作流：
-
-1. 将仓库推送至你的 GitHub（默认分支 `main`）。
-2. 打开仓库的 **Settings → Pages → Build and deployment**，将 **Source** 选择为 **GitHub Actions**。
-3. 推送代码后，Actions 会自动运行单元测试、打包 `dist/` 并发布到你的 `https://<你的用户名>.github.io/<仓库名>/`！
-
----
-
-## 🛠️ 技术栈
-
-- **Vue 3** (`<script setup lang="ts">`) + **TypeScript** + **Vite**
-- **Tailwind CSS v4** + **Lucide Icons** + **JSZip**
-- **Vitest**（覆盖选片回复解析、JPG/RAW 智能配对、TIFF/NEF/CR3/RAF 内嵌预览提取与导出脚本核心单测）
-
----
+非常欢迎毛摄、兽装师、画师、毛毛与开发者一起让 FurKit 更好用！详见 [CONTRIBUTING.md](./CONTRIBUTING.md)：
+- 欢迎提 Issue 反馈特定相机 RAW 型号兼容性、新兽聚预设、新返图署名模板或更多有趣的小工具点子；
+- 如果 FurKit 帮你在兽聚省下了挑片、捞毛或排无料的时间，欢迎点一个免费的 **⭐ Star** 并分享给身边的同好！
 
 ## 📄 开源协议
 
-基于 [MIT License](./LICENSE) 开源。欢迎所有兽迷、毛摄、画师和开发者提交 Issue、模板与 Pull Request！
+基于 [MIT License](./LICENSE) 开源。

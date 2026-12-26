@@ -262,10 +262,10 @@ const ecosystemLinks = [
             <div class="flex items-center justify-between">
               <span class="inline-flex items-center gap-2 text-sm font-bold text-white">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                🐾 {{ t('6 大工具覆盖拍毛 / 出毛 / 约稿全场景', '6 Tools for Con, Art & Photography') }}
+                🐾 {{ t('7 大工具覆盖拍毛 / 约稿 / 养护全场景', '7 Tools for Con, Art, Suit & Care') }}
               </span>
               <span class="text-[11px] font-mono text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">
-                v1.0
+                v1.1
               </span>
             </div>
 
