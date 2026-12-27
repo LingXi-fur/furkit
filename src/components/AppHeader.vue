@@ -95,7 +95,7 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
           <div class="flex items-center gap-1.5">
             <span class="font-extrabold text-base tracking-tight text-stone-900">FurKit</span>
             <span class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
-              v1.4
+              v1.5
             </span>
           </div>
           <p class="text-[11px] text-stone-500">

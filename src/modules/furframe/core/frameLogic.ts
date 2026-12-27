@@ -9,6 +9,8 @@ export type FrameStyle =
 
 export type WatermarkMode = 'none' | 'tiled-diagonal' | 'center-ribbon' | 'corner-badge'
 
+export type LogoPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'center'
+
 export type ProtectionStrength = 0 | 1 | 2 | 3
 
 export interface FurFrameCredits {
@@ -29,6 +31,10 @@ export interface FurFrameOptions {
   watermarkText: string
   watermarkOpacity: number // 0.06 .. 0.55
   watermarkScale: number // 0.7 .. 1.6
+  logoDataUrl?: string
+  logoPosition?: LogoPosition
+  logoOpacity?: number // 0.15 .. 1.0
+  logoScale?: number // 0.08 .. 0.35
   protectionStrength: ProtectionStrength
   outputFormat: 'image/jpeg' | 'image/png'
   jpegQuality: number // 0.8 .. 0.96
@@ -56,6 +62,10 @@ export const DEFAULT_FURFRAME_OPTIONS: FurFrameOptions = {
   watermarkText: 'FurKit · 仅限返图展示 禁止二次商用',
   watermarkOpacity: 0.22,
   watermarkScale: 1,
+  logoDataUrl: '',
+  logoPosition: 'bottom-right',
+  logoOpacity: 0.85,
+  logoScale: 0.16,
   protectionStrength: 0,
   outputFormat: 'image/jpeg',
   jpegQuality: 0.93,
@@ -220,6 +230,42 @@ export function buildSafeExportFilename(
   const safeBase = base || 'furkit-photo'
   const safeSuffix = suffix ? `_${suffix}` : ''
   return `${safeBase}${safeSuffix}.${ext}`
+}
+
+/**
+ * Compute proportional placement rectangle for an optional custom transparent PNG logo/signature.
+ */
+export function computeLogoRect(
+  photoX: number,
+  photoY: number,
+  photoW: number,
+  photoH: number,
+  logoNatW: number,
+  logoNatH: number,
+  position: LogoPosition = 'bottom-right',
+  scale = 0.16,
+): { x: number; y: number; w: number; h: number } {
+  const safeNatW = Math.max(1, logoNatW)
+  const safeNatH = Math.max(1, logoNatH)
+  const base = Math.min(photoW, photoH)
+  const targetMax = Math.max(24, Math.round(base * Math.max(0.06, Math.min(0.45, scale))))
+  const ratio = targetMax / Math.max(safeNatW, safeNatH)
+  const w = Math.max(12, Math.round(safeNatW * ratio))
+  const h = Math.max(12, Math.round(safeNatH * ratio))
+  const pad = Math.max(14, Math.round(base * 0.032))
+
+  if (position === 'top-left') return { x: photoX + pad, y: photoY + pad, w, h }
+  if (position === 'top-right') return { x: photoX + photoW - pad - w, y: photoY + pad, w, h }
+  if (position === 'bottom-left') return { x: photoX + pad, y: photoY + photoH - pad - h, w, h }
+  if (position === 'center') {
+    return {
+      x: photoX + Math.round((photoW - w) / 2),
+      y: photoY + Math.round((photoH - h) / 2),
+      w,
+      h,
+    }
+  }
+  return { x: photoX + photoW - pad - w, y: photoY + photoH - pad - h, w, h }
 }
 
 /**

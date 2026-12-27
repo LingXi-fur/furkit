@@ -5,6 +5,7 @@ import {
   buildFrameCreditLine,
   buildSafeExportFilename,
   computeFrameLayout,
+  computeLogoRect,
   formatCameraHeader,
   formatExifDate,
   formatExifSummary,
@@ -249,6 +250,29 @@ export async function renderFramedPhoto(
       options.watermarkOpacity,
       options.watermarkScale,
     )
+  }
+
+  // 4.5 Optional custom transparent PNG signature / studio logo stamp
+  if (options.logoDataUrl) {
+    try {
+      const logoImg = await loadImageElement(options.logoDataUrl)
+      const rect = computeLogoRect(
+        layout.photoX,
+        layout.photoY,
+        layout.photoW,
+        layout.photoH,
+        logoImg.naturalWidth || 200,
+        logoImg.naturalHeight || 200,
+        options.logoPosition || 'bottom-right',
+        options.logoScale ?? 0.16,
+      )
+      ctx.save()
+      ctx.globalAlpha = Math.max(0.1, Math.min(1, options.logoOpacity ?? 0.85))
+      ctx.drawImage(logoImg, rect.x, rect.y, rect.w, rect.h)
+      ctx.restore()
+    } catch {
+      // Ignore invalid logo image gracefully
+    }
   }
 
   // 5. Crisp gallery footer typography

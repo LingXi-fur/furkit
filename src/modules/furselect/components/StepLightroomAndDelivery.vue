@@ -31,6 +31,12 @@ import {
   zipLightroomXmpSidecars,
   type LightroomColorLabel,
 } from '../core/xmpBuilder'
+import {
+  buildDeliverySummary,
+  buildDeliveryTrackerCsv,
+  buildReturnPhotoDm,
+  nextFursuiterStatus,
+} from '../core/deliveryTracker'
 import StepCreditCard from './StepCreditCard.vue'
 import type { FurSelectStore } from '../composables/useFurSelect'
 import { useLocale } from '../../../i18n'
@@ -39,7 +45,7 @@ const props = defineProps<{
   store: FurSelectStore
 }>()
 
-const { t } = useLocale()
+const { t, isZh } = useLocale()
 
 const exportTab = ref<'lightroom' | 'script' | 'folder' | 'zip'>('lightroom')
 const targetFilterMode = ref<'selected' | 'all-in-scope'>('all-in-scope')
@@ -86,6 +92,51 @@ const targetFilenames = computed(() =>
 const lightroomFilters = computed(() =>
   buildLightroomFilters(effectivePhotos.value, extraRawExts.value),
 )
+
+const deliverySummary = computed(() =>
+  buildDeliverySummary(props.store.groups.value, props.store.photos.value),
+)
+
+async function copyReturnDm(groupId: string) {
+  const row = deliverySummary.value.rows.find((r) => r.group.id === groupId)
+  if (!row) return
+  const text = buildReturnPhotoDm(
+    row.group,
+    row.photoCount,
+    props.store.creditInfo.eventName,
+    props.store.creditInfo.photographer,
+    isZh.value,
+  )
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedKey.value = `dm:${groupId}`
+    window.setTimeout(() => {
+      if (copiedKey.value === `dm:${groupId}`) copiedKey.value = ''
+    }, 2000)
+  } catch {
+    // ignore clipboard fallback
+  }
+}
+
+function cycleGroupStatus(groupId: string) {
+  const g = props.store.groups.value.find((item) => item.id === groupId)
+  if (!g) return
+  props.store.updateGroup(groupId, { status: nextFursuiterStatus(g.status) })
+}
+
+function downloadDeliveryCsv() {
+  const csv = buildDeliveryTrackerCsv(
+    deliverySummary.value.rows,
+    props.store.creditInfo.eventName,
+  )
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${props.store.creditInfo.eventName || 'FurSelect'}_返图进度表.csv`
+  a.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1200)
+}
 
 const generatedScript = computed(() => {
   const opts = {
@@ -596,6 +647,101 @@ async function handleDownloadZip() {
       <p v-if="exportError" class="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3.5 py-2.5">
         {{ exportError }}
       </p>
+    </div>
+
+    <!-- Section 1.5: Per-Fursuiter Delivery Tracker & Instant DM Copy -->
+    <div
+      v-if="deliverySummary.totalGroups > 0"
+      class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs space-y-4"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-stone-900">
+            📋 {{ t('全展返图交付进度看板 & 一键生成单毛私信', 'Delivery Progress Board & 1-Click DM Templates') }}
+          </h3>
+          <p class="text-xs text-stone-500 mt-0.5">
+            {{
+              t(
+                `已返图 ${deliverySummary.deliveredCount} / ${deliverySummary.totalGroups} 位毛毛（${deliverySummary.progressPct}%）· 点击状态标签可快速切换进度`,
+                `Delivered ${deliverySummary.deliveredCount} / ${deliverySummary.totalGroups} fursuiters (${deliverySummary.progressPct}%) · Click status to cycle`,
+              )
+            }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer"
+          @click="downloadDeliveryCsv"
+        >
+          <Download class="w-3.5 h-3.5" />
+          {{ t('导出返图追踪表 (.csv)', 'Export Tracker (.csv)') }}
+        </button>
+      </div>
+
+      <div class="h-2 rounded-full bg-stone-100 overflow-hidden">
+        <div
+          class="h-full rounded-full bg-emerald-500 transition-all duration-300"
+          :style="{ width: `${deliverySummary.progressPct}%` }"
+        />
+      </div>
+
+      <div class="divide-y divide-stone-100 border border-stone-200/80 rounded-xl overflow-hidden">
+        <div
+          v-for="row in deliverySummary.rows"
+          :key="row.group.id"
+          class="px-3.5 py-2.5 bg-white hover:bg-stone-50/70 flex flex-wrap items-center justify-between gap-2 text-xs"
+        >
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: row.group.color }" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-extrabold text-stone-900">{{ row.group.name }}</span>
+                <span class="font-mono text-[11px] text-stone-500">{{ row.photoCount }}P</span>
+                <span v-if="row.group.maker" class="text-[11px] text-stone-400">· {{ row.group.maker }}</span>
+              </div>
+              <p class="text-[11px] text-stone-500 truncate">
+                {{ row.contactSummary || t('暂未填写社媒账号（可在第 2 步补充或生成捞毛图）', 'No social handle saved yet') }}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer"
+              :class="
+                row.group.status === 'delivered'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                  : row.group.status === 'editing'
+                    ? 'bg-sky-50 border-sky-300 text-sky-800'
+                    : row.group.status === 'selecting'
+                      ? 'bg-amber-50 border-amber-300 text-amber-900'
+                      : 'bg-rose-50 border-rose-200 text-rose-800'
+              "
+              @click="cycleGroupStatus(row.group.id)"
+            >
+              {{
+                row.group.status === 'delivered'
+                  ? t('✅ 已返图', '✅ Delivered')
+                  : row.group.status === 'editing'
+                    ? t('🎨 修图中', '🎨 Editing')
+                    : row.group.status === 'selecting'
+                      ? t('📩 选片中', '📩 Selecting')
+                      : t('🔍 找人中', '🔍 Finding')
+              }}
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-amber-600 text-white text-[11px] font-bold transition cursor-pointer"
+              @click="copyReturnDm(row.group.id)"
+            >
+              <Check v-if="copiedKey === `dm:${row.group.id}`" class="w-3 h-3" />
+              <Copy v-else class="w-3 h-3" />
+              {{ copiedKey === `dm:${row.group.id}` ? t('已复制话术', 'Copied!') : t('复制返图私信', 'Copy DM') }}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Section 2: Delivery Credits Card -->

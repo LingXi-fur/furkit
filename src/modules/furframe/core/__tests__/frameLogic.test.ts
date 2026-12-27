@@ -4,6 +4,7 @@ import {
   buildFrameCreditLine,
   buildSafeExportFilename,
   computeFrameLayout,
+  computeLogoRect,
   DEFAULT_FURFRAME_OPTIONS,
   formatCameraHeader,
   formatExifSummary,
@@ -103,5 +104,16 @@ describe('FurFrame core logic (摄影画框排版 / EXIF 摘要 / 防AI像素扰
       }
     }
     expect(changedCount).toBeGreaterThan((w * h) / 2)
+  })
+
+  it('computes proportional placement for custom transparent PNG watermark logos', () => {
+    const br = computeLogoRect(50, 50, 2000, 1000, 400, 200, 'bottom-right', 0.2)
+    expect(br.w).toBe(200)
+    expect(br.h).toBe(100)
+    expect(br.x + br.w).toBeLessThan(2050)
+    expect(br.y + br.h).toBeLessThan(1050)
+
+    const ctr = computeLogoRect(0, 0, 1000, 1000, 200, 200, 'center', 0.2)
+    expect(ctr).toEqual({ x: 400, y: 400, w: 200, h: 200 })
   })
 })

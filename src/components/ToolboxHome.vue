@@ -278,10 +278,16 @@ const ecosystemLinks = [
         descEn: 'Zero-dependency 16-species furry quiz, dual CP compatibility, 1080p PNG posters & furcon pose spin wheel',
       },
       {
+        name: '✨ PawGlow · 兽聚应援灯牌 & 声控荧光棒',
+        url: 'https://lingxi-fur.github.io/pawglow/',
+        descZh: '9.75 kB 零依赖！全屏 LED 滚动弹幕、发光毛爪荧光棒、本地麦克风声控节奏棒、暗场找人信标与防息屏 WakeLock',
+        descEn: '9.75 kB zero-dep furcon LED marquee, glowing paw stick, local mic rave visualizer & screen WakeLock',
+      },
+      {
         name: '🌐 LingXi 开源总站 & 统一许愿中心',
         url: 'https://lingxi-fur.github.io/',
-        descZh: '一站直达全部 7 大免费开源 Furry 网站，免登录即可生成反馈单与新功能许愿',
-        descEn: 'Unified portal & feedback hub for all 7 free open-source Furry web apps',
+        descZh: '一站直达全部 8 大免费开源 Furry 网站，免登录即可生成反馈单与新功能许愿',
+        descEn: 'Unified portal & feedback hub for all 8 free open-source Furry web apps',
       },
     ],
   },

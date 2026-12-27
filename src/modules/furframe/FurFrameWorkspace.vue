@@ -22,6 +22,7 @@ import {
   formatExifSummary,
   type FrameStyle,
   type FurFrameOptions,
+  type LogoPosition,
   type ProtectionStrength,
   type WatermarkMode,
 } from './core/frameLogic'
@@ -43,11 +44,71 @@ const previewDataUrl = ref<string | null>(null)
 const previewDims = ref<{ w: number; h: number } | null>(null)
 const previewError = ref<string | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const logoInputRef = ref<HTMLInputElement | null>(null)
 
-const options = reactive<FurFrameOptions>({
-  ...DEFAULT_FURFRAME_OPTIONS,
-  credits: { ...DEFAULT_FURFRAME_OPTIONS.credits },
-})
+const FURFRAME_PREFS_KEY = 'furkit:furframe:prefs:v1'
+
+function loadSavedFrameOptions(): FurFrameOptions {
+  const base: FurFrameOptions = {
+    ...DEFAULT_FURFRAME_OPTIONS,
+    credits: { ...DEFAULT_FURFRAME_OPTIONS.credits },
+  }
+  if (typeof window === 'undefined') return base
+  try {
+    const raw = window.localStorage.getItem(FURFRAME_PREFS_KEY)
+    if (!raw) return base
+    const parsed = JSON.parse(raw) as Partial<FurFrameOptions>
+    return {
+      ...base,
+      ...parsed,
+      credits: { ...base.credits, ...(parsed.credits || {}) },
+    }
+  } catch {
+    return base
+  }
+}
+
+const options = reactive<FurFrameOptions>(loadSavedFrameOptions())
+
+watch(
+  options,
+  (val) => {
+    if (typeof window === 'undefined') return
+    try {
+      const toSave: FurFrameOptions = {
+        ...val,
+        // Avoid blowing up localStorage if user uploads an oversized logo (>450KB data URL)
+        logoDataUrl: val.logoDataUrl && val.logoDataUrl.length <= 450_000 ? val.logoDataUrl : '',
+      }
+      window.localStorage.setItem(FURFRAME_PREFS_KEY, JSON.stringify(toSave))
+    } catch {
+      // Ignore quota exceeded
+    }
+  },
+  { deep: true },
+)
+
+const logoPositions: Array<{ id: LogoPosition; zh: string; en: string }> = [
+  { id: 'bottom-right', zh: '右下', en: 'BR' },
+  { id: 'bottom-left', zh: '左下', en: 'BL' },
+  { id: 'top-right', zh: '右上', en: 'TR' },
+  { id: 'top-left', zh: '左上', en: 'TL' },
+  { id: 'center', zh: '居中', en: 'Center' },
+]
+
+function handleLogoUpload(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || !file.type.startsWith('image/')) return
+  const reader = new FileReader()
+  reader.onload = () => {
+    if (typeof reader.result === 'string') {
+      options.logoDataUrl = reader.result
+    }
+  }
+  reader.readAsDataURL(file)
+}
 
 const activePhoto = computed(
   () => photos.value.find((p) => p.id === activeId.value) ?? photos.value[0] ?? null,
@@ -745,6 +806,88 @@ onUnmounted(() => {
                   class="w-full accent-rose-600"
                 />
               </label>
+            </div>
+          </div>
+
+          <!-- Custom Transparent PNG Signature / Watermark Logo -->
+          <div class="pt-2 border-t border-stone-100 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-stone-700">
+                ✒️ {{ t('自定义透明 PNG 签名 / 摄影徽标', 'Custom Transparent PNG Logo / Signature') }}
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-bold cursor-pointer"
+                  @click="logoInputRef?.click()"
+                >
+                  {{ options.logoDataUrl ? t('更换 PNG', 'Change PNG') : t('上传签名 PNG', 'Upload PNG') }}
+                </button>
+                <button
+                  v-if="options.logoDataUrl"
+                  type="button"
+                  class="px-2 py-1 rounded-lg border border-stone-200 text-stone-500 hover:text-rose-600 text-[11px] font-bold cursor-pointer"
+                  @click="options.logoDataUrl = ''"
+                >
+                  {{ t('清除', 'Clear') }}
+                </button>
+              </div>
+              <input
+                ref="logoInputRef"
+                type="file"
+                accept="image/png,image/webp,image/svg+xml"
+                class="hidden"
+                @change="handleLogoUpload"
+              />
+            </div>
+
+            <div v-if="options.logoDataUrl" class="space-y-2 rounded-xl bg-stone-50 border border-stone-200/80 p-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  v-for="pos in logoPositions"
+                  :key="pos.id"
+                  type="button"
+                  class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer"
+                  :class="
+                    (options.logoPosition || 'bottom-right') === pos.id
+                      ? 'border-indigo-500 bg-indigo-600 text-white'
+                      : 'border-stone-200 bg-white text-stone-600'
+                  "
+                  @click="options.logoPosition = pos.id"
+                >
+                  {{ t(pos.zh, pos.en) }}
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="space-y-1">
+                  <div class="flex justify-between font-bold text-stone-600">
+                    <span>{{ t('徽标透明度', 'Logo Opacity') }}</span>
+                    <span class="font-mono">{{ Math.round((options.logoOpacity ?? 0.85) * 100) }}%</span>
+                  </div>
+                  <input
+                    v-model.number="options.logoOpacity"
+                    type="range"
+                    min="0.15"
+                    max="1"
+                    step="0.05"
+                    class="w-full accent-indigo-600"
+                  />
+                </label>
+                <label class="space-y-1">
+                  <div class="flex justify-between font-bold text-stone-600">
+                    <span>{{ t('徽标大小', 'Logo Size') }}</span>
+                    <span class="font-mono">{{ Math.round((options.logoScale ?? 0.16) * 100) }}%</span>
+                  </div>
+                  <input
+                    v-model.number="options.logoScale"
+                    type="range"
+                    min="0.08"
+                    max="0.35"
+                    step="0.01"
+                    class="w-full accent-indigo-600"
+                  />
+                </label>
+              </div>
             </div>
           </div>
 

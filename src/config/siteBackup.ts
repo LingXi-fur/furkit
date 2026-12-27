@@ -34,6 +34,11 @@ const KEY_LABELS: Record<string, { emoji: string; zh: string; en: string }> = {
     zh: 'FurSelect · 摄影署名与导出偏好',
     en: 'FurSelect · Photographer & Export Prefs',
   },
+  'furkit:furframe:prefs:v1': {
+    emoji: '🖼️',
+    zh: 'FurFrame · 画框版式、摄影署名与签名水印',
+    en: 'FurFrame · Frame Style, Credits & PNG Logo',
+  },
   'furkit-furcomm-v1': {
     emoji: '📋',
     zh: 'FurComm · 约稿排单看板与画师档',

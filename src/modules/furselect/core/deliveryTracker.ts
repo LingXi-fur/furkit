@@ -1,0 +1,154 @@
+import type { FursuiterGroup, FursuiterStatus, PhotoItem, SocialPlatform } from '../types'
+
+export interface DeliveryRow {
+  group: FursuiterGroup
+  photoCount: number
+  selectedCount: number
+  contactSummary: string
+  filenameList: string[]
+}
+
+export interface DeliverySummary {
+  rows: DeliveryRow[]
+  totalGroups: number
+  deliveredCount: number
+  findingCount: number
+  progressPct: number
+}
+
+const PLATFORM_LABELS: Record<SocialPlatform, string> = {
+  qq: 'QQ',
+  xhs: '小红书',
+  bilibili: 'B站',
+  weibo: '微博',
+  douyin: '抖音',
+  twitter: 'X/Twitter',
+  telegram: 'Telegram',
+  other: '其他',
+}
+
+const STATUS_CYCLE: FursuiterStatus[] = ['finding', 'selecting', 'editing', 'delivered']
+
+export function nextFursuiterStatus(current: FursuiterStatus): FursuiterStatus {
+  const idx = STATUS_CYCLE.indexOf(current)
+  return STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length]
+}
+
+export function formatContactSummary(group: FursuiterGroup): string {
+  const valid = group.contacts.filter((c) => c.handle.trim())
+  if (valid.length === 0) return ''
+  return valid.map((c) => `${PLATFORM_LABELS[c.platform] || c.platform}: ${c.handle.trim()}`).join(' / ')
+}
+
+export function buildDeliverySummary(
+  groups: FursuiterGroup[],
+  photos: PhotoItem[],
+): DeliverySummary {
+  const rows: DeliveryRow[] = groups.map((group) => {
+    const matched = photos.filter((p) => p.groupIds.includes(group.id))
+    const selectedCount = matched.filter((p) => p.selected).length
+    return {
+      group,
+      photoCount: matched.length,
+      selectedCount,
+      contactSummary: formatContactSummary(group),
+      filenameList: matched.map((p) => p.jpgName || p.rawNames[0] || p.stem),
+    }
+  })
+
+  const totalGroups = rows.length
+  const deliveredCount = rows.filter((r) => r.group.status === 'delivered').length
+  const findingCount = rows.filter((r) => r.group.status === 'finding').length
+  const progressPct = totalGroups > 0 ? Math.round((deliveredCount / totalGroups) * 100) : 0
+
+  return { rows, totalGroups, deliveredCount, findingCount, progressPct }
+}
+
+/**
+ * Generate a polite, ready-to-paste return-photo DM tailored for a single fursuiter.
+ */
+export function buildReturnPhotoDm(
+  group: FursuiterGroup,
+  photoCount: number,
+  eventName: string,
+  photographer: string,
+  isZh = true,
+): string {
+  const name = group.name.trim() || (isZh ? '毛毛老师' : 'there')
+  const ev = eventName.trim()
+  const photog = photographer.trim()
+
+  if (!isZh) {
+    const lines = [
+      `Hi ${name}! 🐾`,
+      ev
+        ? `Here are the ${photoCount} fursuit photo(s) I took of you at ${ev}!`
+        : `Here are the ${photoCount} fursuit photo(s) I took of you!`,
+      'Feel free to repost on social media! If you credit me, you can tag:',
+      [
+        `Fursuiter: ${name}`,
+        group.maker.trim() ? `Maker: ${group.maker.trim()}` : '',
+        photog ? `Photo: ${photog}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    ]
+    return lines.join('\n')
+  }
+
+  const lines = [
+    `${name} 老师你好呀！🐾`,
+    ev
+      ? `这里是在【${ev}】给你拍的 ${photoCount} 张毛片返图，请查收～`
+      : `这里有给你拍的 ${photoCount} 张毛片返图，请查收～`,
+    '照片欢迎随意发社媒展示！如需附署名可以直接复制下面这行：',
+    [
+      `🐾 出镜：${name}`,
+      group.maker.trim() ? `🧵 装师：${group.maker.trim()}` : '',
+      photog ? `📸 摄影/后期：${photog}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ｜ '),
+  ]
+  return lines.join('\n')
+}
+
+function escapeCsvCell(text: string): string {
+  const clean = text.replace(/\r?\n/g, ' ')
+  if (/[",]/.test(clean)) {
+    return `"${clean.replace(/"/g, '""')}"`
+  }
+  return clean
+}
+
+const STATUS_ZH: Record<FursuiterStatus, string> = {
+  finding: '找人中',
+  selecting: '选片中',
+  editing: '修图中',
+  delivered: '已返图',
+}
+
+/**
+ * Export a UTF-8 BOM CSV file of all fursuiters & delivery tracking statuses for Excel/Numbers.
+ */
+export function buildDeliveryTrackerCsv(rows: DeliveryRow[], eventName = ''): string {
+  const header = ['活动名称', '毛毛称呼', '返图状态', '张数', '已选张数', '联系方式', '装师', '备注']
+  const lines = [header.map(escapeCsvCell).join(',')]
+  for (const r of rows) {
+    lines.push(
+      [
+        eventName,
+        r.group.name,
+        STATUS_ZH[r.group.status] || r.group.status,
+        String(r.photoCount),
+        String(r.selectedCount),
+        r.contactSummary,
+        r.group.maker,
+        r.group.notes,
+      ]
+        .map(escapeCsvCell)
+        .join(','),
+    )
+  }
+  return `\uFEFF${lines.join('\r\n')}`
+}

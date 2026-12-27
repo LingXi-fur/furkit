@@ -1,4 +1,4 @@
-const CACHE_NAME = 'furkit-offline-v5'
+const CACHE_NAME = 'furkit-offline-v6'
 
 self.addEventListener('install', (event) => {
   self.skipWaiting()
