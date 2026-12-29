@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { safeSegment } from './outputNames'
 import type { ContactSheetOptions, PhotoItem, SinglePreviewOptions } from '../types'
 
 export interface RenderedPage {
@@ -520,7 +521,7 @@ export async function renderSinglePreviewsZip(
       }
 
       const blob = await canvasToBlob(canvas, options.jpegQuality)
-      zip.file(`${photo.code}_${photo.stem}.jpg`, blob)
+      zip.file(safeSegment(`${photo.code}_${photo.stem}.jpg`), blob)
       count++
     } catch {
       // Skip unreadable single photo while preserving the rest
@@ -539,7 +540,7 @@ export async function renderSinglePreviewsZip(
 export async function bundleContactSheetsZip(pages: RenderedPage[]): Promise<Blob> {
   const zip = new JSZip()
   for (const page of pages) {
-    zip.file(page.filename, page.blob)
+    zip.file(safeSegment(page.filename), page.blob)
   }
   return zip.generateAsync({ type: 'blob' })
 }

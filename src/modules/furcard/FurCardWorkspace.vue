@@ -60,7 +60,7 @@ const profile = reactive<FurCardProfile>({
   selectedBoundaryIds: [...initialProfile.selectedBoundaryIds],
 })
 
-const avatarSrc = ref<string | null>(DEMO_AVATAR_URL)
+const avatarSrc = ref<string | null>(null)
 const avatarIsObjectUrl = ref(false)
 const avatarLabel = ref<string>('DSC_8012.jpg')
 

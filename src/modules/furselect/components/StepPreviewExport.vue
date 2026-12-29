@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   ArrowRight,
   Check,
@@ -17,7 +17,7 @@ import {
   renderContactSheets,
   renderSinglePreviewsZip,
 } from '../core/previewRenderer'
-import { getScopedPhotos } from '../core/grouping'
+import type { PhotoItem } from '../types'
 import type { FurSelectStore } from '../composables/useFurSelect'
 import { useLocale } from '../../../i18n'
 
@@ -69,13 +69,19 @@ async function handleRenderContactSheets() {
   progress.value = { current: 0, total: props.store.scopedPhotos.value.length }
   try {
     props.store.revokeRenderedPages()
+    const id = props.store.activeGroupId.value
+    const frames = proofFrames(id)
     const pages = await renderContactSheets(
-      props.store.scopedPhotos.value,
+      frames,
       { ...props.store.contactOptions },
       (current, total) => {
         progress.value = { current, total }
       },
     )
+    if (left || id !== props.store.activeGroupId.value || !props.store.issueNumbers(id, frames)) {
+      for (const page of pages) URL.revokeObjectURL(page.dataUrl)
+      return
+    }
     props.store.renderedPages.value = pages
     statusMessage.value = t(
       `已生成 ${pages.length} 张选片拼图，可直接复制发 QQ 或下载保存！`,
@@ -115,12 +121,8 @@ async function handleExportAllFursuitersZip() {
 
     for (let i = 0; i < activeGroups.length; i++) {
       const group = activeGroups[i]
-      const scoped = getScopedPhotos(
-        props.store.photos.value,
-        group.id,
-        props.store.numbering,
-        true,
-      )
+      if (left) return
+      const scoped = proofFrames(group.id)
       const pages = await renderContactSheets(scoped, {
         ...props.store.contactOptions,
         title: props.store.creditInfo.eventName
@@ -128,13 +130,14 @@ async function handleExportAllFursuitersZip() {
           : `${group.name} · 选片表`,
       })
 
-      const safeGroup = group.name.replace(/[\\/:*?"<>|\s]+/g, '_') || `Fur_${i + 1}`
+      const safeGroup = (i + 1) + '_' + group.name.replace(/[\\/:*?"<>|\s]+/g, '_') || `Fur_${i + 1}`
       for (const p of pages) {
         const suffix = pages.length > 1 ? `_P${p.pageNumber}` : ''
         zip.file(`${safeGroup}_${p.rangeLabel}${suffix}.jpg`, p.blob)
         URL.revokeObjectURL(p.dataUrl)
         totalFiles++
       }
+      if (!props.store.issueNumbers(group.id, scoped)) throw new Error(t('分组已变化，请重新生成', 'The group changed, please retry.'))
       progress.value = { current: i + 1, total: activeGroups.length }
     }
 
@@ -196,8 +199,10 @@ async function handleExportSingleZip() {
   progress.value = { current: 0, total: props.store.scopedPhotos.value.length }
   try {
     // Sync watermark & badge preferences from contact sheet for convenience
+    const id = props.store.activeGroupId.value
+    const frames = proofFrames(id)
     const { blob, count } = await renderSinglePreviewsZip(
-      props.store.scopedPhotos.value,
+      frames,
       {
         ...props.store.singleOptions,
         watermarkText: props.store.contactOptions.watermarkText,
@@ -211,6 +216,7 @@ async function handleExportSingleZip() {
       },
     )
     const titleSafe = (props.store.contactOptions.title || 'FurSelect').replace(/[\\/:*?"<>|\s]+/g, '_')
+    if (left || id !== props.store.activeGroupId.value || !props.store.issueNumbers(id, frames)) return
     triggerDownload(blob, `${titleSafe}_单张编号预览_${count}张.zip`)
     statusMessage.value = t(
       `已打包 ${count} 张带编号水印预览图并开始下载！`,
@@ -223,11 +229,17 @@ async function handleExportSingleZip() {
   }
 }
 
-onMounted(() => {
-  if (props.store.hasPhotos.value && props.store.renderedPages.value.length === 0) {
-    void handleRenderContactSheets()
+// Rendering is opt-in. Opening a reply tab should not decode a whole convention.
+let left = false
+onBeforeUnmount(() => { left = true })
+
+function proofFrames(id: string): PhotoItem[] {
+  const frames = [...props.store.scopeFor(id)].sort((a, b) => a.index - b.index)
+  if (!frames.some(p => p.previewUrl || p.demoUrl)) {
+    throw new Error(t('工程里只有照片记录。拖回原文件即可生成预览，已有回复可直接录入。', 'Reconnect local images to generate previews. Existing replies still work.'))
   }
-})
+  return frames
+}
 </script>
 
 <template>

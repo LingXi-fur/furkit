@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, watch, onUnmounted, ref } from 'vue'
 import {
   ArrowRight,
   BookmarkCheck,
@@ -26,6 +26,7 @@ import {
   type FindPostPlatform,
   type RenderedFindPoster,
 } from '../core/findPosterRenderer'
+import { permissionFor } from '../core/deliveryTracker'
 import { resolveGroupCoverPhoto } from '../core/grouping'
 import type { FurSelectStore } from '../composables/useFurSelect'
 import type { FursuiterGroup, FursuiterStatus, SocialPlatform } from '../types'
@@ -103,18 +104,28 @@ const filteredGroups = computed(() => {
   return props.store.groups.value.filter((g) => g.status === statusFilter.value)
 })
 
+const posterPhotos = computed(() => {
+  const lookup = new Map(props.store.groups.value.map(g => [g.id, g]))
+  return props.store.photos.value.filter(p =>
+    (p.previewUrl || p.demoUrl) && permissionFor(p, lookup) === 'public',
+  )
+})
+
 const posterGroups = computed(() => {
   const base =
     posterScope.value === 'finding-only'
       ? props.store.groups.value.filter((g) => g.status === 'finding')
       : props.store.groups.value
-  return base.filter((g) => (props.store.groupPhotoCounts.value[g.id] ?? 0) > 0)
+  const ok = new Set(posterPhotos.value.flatMap(p => p.groupIds))
+  return base.filter(g => ok.has(g.id)).map(g => ({
+    ...g, notes: props.store.findPosterOptions.showNotes ? g.notes : '',
+  }))
 })
 
 const posterItems = computed(() =>
   collectFindPosterItems(
     posterGroups.value,
-    props.store.photos.value,
+    posterPhotos.value,
     props.store.findPosterOptions.badgeStyle,
   ),
 )
@@ -221,11 +232,14 @@ async function handleRenderPoster() {
     if (renderedPoster.value?.dataUrl.startsWith('blob:')) {
       URL.revokeObjectURL(renderedPoster.value.dataUrl)
     }
-    renderedPoster.value = await renderFindFursuiterPoster(
+    const revision = posterRevision
+    const poster = await renderFindFursuiterPoster(
       posterGroups.value,
-      props.store.photos.value,
+      posterPhotos.value,
       { ...props.store.findPosterOptions },
     )
+    if (revision === posterRevision) renderedPoster.value = poster
+    else if (poster) URL.revokeObjectURL(poster.dataUrl)
   } finally {
     isRenderingPoster.value = false
   }
@@ -280,17 +294,14 @@ function jumpToGroupStep(groupId: string, step: 3 | 4) {
   emit('goToStep', step)
 }
 
-onMounted(() => {
-  if (posterGroups.value.length > 0 && !renderedPoster.value) {
-    void handleRenderPoster()
-  }
-})
-
-onUnmounted(() => {
-  if (renderedPoster.value?.dataUrl.startsWith('blob:')) {
-    URL.revokeObjectURL(renderedPoster.value.dataUrl)
-  }
-})
+let posterRevision = 0
+function discardPoster() {
+  posterRevision++
+  if (renderedPoster.value) URL.revokeObjectURL(renderedPoster.value.dataUrl)
+  renderedPoster.value = null
+}
+watch([posterGroups, props.store.findPosterOptions], discardPoster, { deep: true })
+onUnmounted(discardPoster)
 </script>
 
 <template>
@@ -530,10 +541,19 @@ onUnmounted(() => {
                 />
               </div>
 
+              <label class="text-xs flex items-center flex-wrap gap-2">
+                {{ group.fieldCode || '' }} {{ t('发布意愿', 'Posting') }}
+                <select v-model="group.permission" class="rounded-lg bg-stone-100 px-2 py-2 border">
+                  <option value="ask">{{ t('待确认', 'Ask first') }}</option>
+                  <option value="private">{{ t('仅私发', 'Private') }}</option>
+                  <option value="public">{{ t('已同意公开', 'Public OK') }}</option>
+                </select>
+              </label>
+
               <input
                 v-model="group.notes"
                 type="text"
-                :placeholder="t('特征/拍摄地点备注（会印在捞毛拼图上，如：蓝白围巾·中庭）', 'Identifying notes for Find poster (e.g. blue scarf, atrium)')"
+                :placeholder="t('特征备注，默认不对外展示', 'Identifying notes for Find poster (e.g. blue scarf, atrium)')"
                 class="w-full rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs focus:border-amber-500 focus:bg-white focus:outline-none"
               />
             </div>
@@ -705,8 +725,8 @@ onUnmounted(() => {
             <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
               {{
                 t(
-                  '自动挑出所有「待捞毛」毛毛的代表封面图，打上醒目 A/B/C 编号与辨识提示，发小红书 / B站 / 微博 / QQ 返图群一图捞完！',
-                  'Automatically combines cover photos of all unfound fursuiters with bold A/B/C badges + ready-to-post captions.',
+                  '仅使用所有已标记者都同意公开的照片。请先核对画面中的其他人，确认后再发。',
+                  'Only photos with public permission from everyone tagged are used. Check for untagged people before posting.',
                 )
               }}
             </p>
@@ -789,6 +809,11 @@ onUnmounted(() => {
             </label>
           </div>
         </div>
+
+        <label class="flex items-center gap-2 text-xs">
+          <input type="checkbox" v-model="store.findPosterOptions.showNotes" />
+          {{ t('在公开拼图及文案中附带特征备注（请先检查隐私）', 'Include identifying notes on the poster and caption. Check for private details first.') }}
+        </label>
 
         <!-- Output: Poster Image + Ready-to-Post Caption Side by Side -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

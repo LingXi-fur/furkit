@@ -49,4 +49,21 @@ describe('printLayout (A4 无料精准毫米拼版与出血计算)', () => {
     const mixed = assignDesignsToSlots(['Fox', 'Wolf', 'Bunny'], 5)
     expect(mixed).toEqual(['Fox', 'Wolf', 'Bunny', 'Fox', 'Wolf'])
   })
+
+  it('aligns all nine FurDex card faces and mirrored backs without cropping the card aspect', () => {
+    const preset = FREEBIE_PRESETS.find((p) => p.id === 'furdex-63x88')!
+    const front = computeA4Layout(preset)
+    const back = computeA4Layout(preset, { mirrorForBackSide: true })
+    expect([front.orientation, front.cols, front.rows]).toEqual(['portrait', 3, 3])
+    for (const [i, slot] of front.slots.entries()) {
+      expect([slot.trimW, slot.trimH]).toEqual([63, 88])
+      expect([mmToPx(slot.trimW), mmToPx(slot.trimH)]).toEqual([744, 1039])
+      expect(slot.bleedX).toBeGreaterThanOrEqual(5)
+      expect(slot.bleedX + slot.bleedW).toBeLessThanOrEqual(205)
+      expect(slot.bleedY).toBeGreaterThanOrEqual(5)
+      expect(slot.bleedY + slot.bleedH).toBeLessThanOrEqual(286)
+      expect(slot.trimY).toBe(back.slots[i].trimY)
+      expect(slot.trimX + slot.trimW + back.slots[i].trimX).toBe(210)
+    }
+  })
 })

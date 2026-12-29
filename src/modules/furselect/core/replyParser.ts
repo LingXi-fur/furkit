@@ -102,6 +102,9 @@ function normalizeFullwidth(input: string): string {
  */
 function stripChatNoise(input: string): string {
   let text = input
+    .replace(/https?:\/\/[^\s，。；]+/gi, ' ')
+    .replace(/(?:QQ|UID|手机|电话|微信号)\s*[:：]?\s*[a-z0-9_-]{5,}/gi, ' ')
+    .replace(/\b\d{6,}\b/g, ' ')
 
   // QQ / WeChat / Telegram full date + time headers, e.g. "2026/12/25 14:20:33" or "[2026-12-25 14:20]"
   text = text.replace(
@@ -143,7 +146,7 @@ function stripChatNoise(input: string): string {
 }
 
 const SELECT_ALL_REGEX =
-  /(?:全部都要|全都要|全部要|全部选|全选|全收|全部|都要|都要了|都要哒|全要|all\s+photos|\ball\b)/i
+  /(?:全部都要|全都要|全部要|全部选|全选|全收|全部|(?:其他|其余|剩下的?|剩余|别的)都要|^都要|全要|all\s+photos|\ball\b)/i
 
 const PREFIX_EXCLUDE_KEYWORDS =
   /(?:除了|除去|除开|除|不要|不选|不用|去掉|去除|剔除|删掉|删除|排除|取消|划掉|减掉|减去|别要|没选|不想要|except\s+for|except|exclude|excluding|without|remove|skip|omit|not\s+including)/i
@@ -168,7 +171,7 @@ function extractNumbersFromClause(
     codePrefix: string
     minIndex: number
     maxIndex?: number
-    stemToIndex: Map<string, number>
+    stemToIndex: Map<string, number | null>
   },
 ): ExtractedNumbers {
   const indices: number[] = []
@@ -177,13 +180,20 @@ function extractNumbersFromClause(
 
   // 1. Match explicit original filenames / stems first (e.g., DSC_0042.NEF or DSC_0042)
   if (options.stemToIndex.size > 0) {
-    // Tokenize ASCII filename-like tokens containing letters+digits
-    working = working.replace(/\b[A-Za-z][A-Za-z0-9_-]{2,}(?:\.[A-Za-z0-9]{2,5})?\b/g, (token) => {
+    // Resolve filenames before parsing digits. Unknown files and ambiguous stems
+    // must never fall through to a numeric suffix such as 0001.
+    working = working.replace(/\b[\w-]+\.[a-zA-Z0-9]{2,5}\b|\b[A-Za-z_][\w-]{2,}\b/g, (token) => {
       const lower = token.toLowerCase()
-      const withoutExt = lower.replace(/\.[a-z0-9]{2,5}$/, '')
-      const matched = options.stemToIndex.get(lower) ?? options.stemToIndex.get(withoutExt)
-      if (matched !== undefined) {
-        indices.push(matched)
+      if (options.stemToIndex.has(lower)) {
+        const matched = options.stemToIndex.get(lower)
+        if (matched == null) warnings.push('同名文件对应多张照片，请改用选片编号 ' + token)
+        else indices.push(matched)
+        return ' '
+      }
+      if (/\d/.test(token) && (/_|\.[a-zA-Z]{2,}/.test(token) || /^[a-z]{3,}\d+/i.test(token))
+          && !(options.codePrefix && lower.startsWith(options.codePrefix.toLowerCase()))
+          && !/^no\./i.test(token)) {
+        warnings.push('未找到原文件，请核对 ' + token)
         return ' '
       }
       return token
@@ -252,6 +262,7 @@ function splitIntoClauses(text: string): string[] {
   let segmented = text
     // Split on newlines and major sentence punctuation
     .replace(/[\r\n]+|[。！？!?;；]/g, '\n')
+    .replace(/(除(?:了|开|去)?[^\n]*?\d(?:号|张)?)\s*(全都要|全部都要|全要|都要)/g, '$1\n全都要')
     // Split after "以外/之外" so "除了3、14以外全都要" becomes ["除了3、14以外", "全都要"]
     .replace(/(以外|之外)/g, '$1\n')
     // Split before transition conjunctions
@@ -268,7 +279,8 @@ function splitIntoClauses(text: string): string[] {
   const finalClauses: string[] = []
   for (const line of rawLines) {
     const commaParts = line.split(/[，,]/).map((s) => s.trim()).filter(Boolean)
-    if (commaParts.length <= 1) {
+    if (commaParts.length <= 1 || (PREFIX_EXCLUDE_KEYWORDS.test(commaParts[0])
+      && commaParts.slice(1).every(part => !SELECT_ALL_REGEX.test(part) && !RE_INCLUDE_KEYWORDS.test(part)))) {
       finalClauses.push(line)
       continue
     }
@@ -344,19 +356,23 @@ export function parseSelectionReply(
   const maxIndex = options.maxIndex
   const codePrefix = (options.codePrefix ?? '').trim()
 
-  const stemToIndex = new Map<string, number>()
+  const stemToIndex = new Map<string, number | null>()
+  function register(name: string, index: number) {
+    const key = name.toLowerCase()
+    stemToIndex.set(key, stemToIndex.has(key) && stemToIndex.get(key) !== index ? null : index)
+  }
   if (options.photos) {
     for (const p of options.photos) {
       if (p.stem) {
-        stemToIndex.set(p.stem.toLowerCase(), p.index)
+        register(p.stem, p.index)
       }
       if (p.filenames) {
         for (const fn of p.filenames) {
-          stemToIndex.set(fn.toLowerCase(), p.index)
+          register(fn, p.index)
         }
       }
       if (p.code) {
-        stemToIndex.set(p.code.toLowerCase(), p.index)
+        register(p.code, p.index)
       }
     }
   }
@@ -375,13 +391,19 @@ export function parseSelectionReply(
   const clauses: ParsedReplyClause[] = []
   let usedSelectAll = false
 
+  const available = options.photos && new Set(options.photos.map(p => p.index))
   const isInRange = (n: number): boolean => {
+    if (available && !available.has(n)) return false
     if (n < minIndex) return false
     if (maxIndex !== undefined && n > maxIndex) return false
     return true
   }
 
   for (const rawClause of rawClauses) {
+    if (/(?:全[部都]?[都]?(?:不|别|没)|都不要|不要全|不全选|not\s+all|none\s+of)/i.test(rawClause)) {
+      warnings.push('含否定的整组回复，请核对后手动选择')
+      continue
+    }
     const { action } = classifyClause(rawClause)
 
     if (action === 'select-all') {
@@ -389,7 +411,7 @@ export function parseSelectionReply(
       if (maxIndex !== undefined && maxIndex >= minIndex) {
         const allIndices: number[] = []
         for (let i = minIndex; i <= maxIndex; i++) {
-          if (!preSelectAllExcluded.has(i)) {
+          if (isInRange(i) && !preSelectAllExcluded.has(i)) {
             selectedSet.add(i)
             allIndices.push(i)
           }
@@ -455,7 +477,7 @@ export function parseSelectionReply(
     usedSelectAll = true
     if (maxIndex !== undefined && maxIndex >= minIndex) {
       for (let i = minIndex; i <= maxIndex; i++) {
-        if (!excludedSet.has(i)) {
+        if (isInRange(i) && !excludedSet.has(i)) {
           selectedSet.add(i)
         }
       }
@@ -465,7 +487,7 @@ export function parseSelectionReply(
   const outOfRange = Array.from(outOfRangeSet).sort((a, b) => a - b)
   if (outOfRange.length > 0 && maxIndex !== undefined) {
     warnings.push(
-      `发现超出当前照片范围（${minIndex}~${maxIndex}）的编号：${outOfRange.join('、')}`,
+      `发现超出当前照片范围或不在本组（${minIndex}~${maxIndex}）的编号：${outOfRange.join('、')}`,
     )
   }
 

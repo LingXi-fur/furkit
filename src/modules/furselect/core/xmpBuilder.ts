@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { safeSegment } from './outputNames'
 import type { FursuiterGroup, PhotoItem } from '../types'
 
 export type LightroomColorLabel = '' | 'Red' | 'Yellow' | 'Green' | 'Blue' | 'Purple'
@@ -140,13 +141,8 @@ export function buildXmpEntriesForPhotos(
       }
     }
 
-    const descriptionParts = photoGroups.map((g) => {
-      const contactStr = g.contacts
-        .map((c) => `${c.platform}:${c.handle}`)
-        .filter(Boolean)
-        .join(', ')
-      return contactStr ? `${g.name} (${contactStr})` : g.name
-    })
+    // Sidecars can later be embedded in a public photo. Never embed private handles.
+    const descriptionParts = options.includeGroupKeywords ? photoGroups.map(g => g.name) : []
 
     const rating = photo.selected ? options.selectedRating : undefined
     const label = photo.selected ? options.selectedLabel : ''
@@ -159,7 +155,7 @@ export function buildXmpEntriesForPhotos(
     })
 
     entries.push({
-      filename: `${photo.stem}.xmp`,
+      filename: `${safeSegment(photo.stem)}.xmp`,
       stem: photo.stem,
       xml,
       keywords,
@@ -179,6 +175,8 @@ export async function zipLightroomXmpSidecars(
   options: XmpExportOptions,
 ): Promise<{ blob: Blob; count: number }> {
   const entries = buildXmpEntriesForPhotos(photos, groups, options)
+  const names = new Set(entries.map(e => e.filename.toLowerCase()))
+  if (names.size !== entries.length) throw new Error('发现同名 XMP，请分相机或文件夹导出。Duplicate XMP names. Export each folder separately.')
   const zip = new JSZip()
   for (const entry of entries) {
     zip.file(entry.filename, entry.xml)

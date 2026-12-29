@@ -96,7 +96,7 @@ function navigate(view: AppView) {
   activeView.value = view
   if (typeof window !== 'undefined') {
     window.history.replaceState(null, '', `#${view}`)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }
 }
 
@@ -154,7 +154,7 @@ onUnmounted(() => {
     <footer class="border-t border-stone-200/80 bg-white/70 mt-12">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
         <p>
-          🐾 <strong class="text-stone-700">FurKit v1.5 · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
+          🐾 <strong class="text-stone-700">FurKit v1.6 · {{ t('毛毛工具箱', 'Furry Toolbox') }}</strong>
           — {{ t('全套 12 大工具永久免费 · MIT 开源 · 100% 浏览器本地处理', 'All 12 tools free forever · MIT Open Source · Local Browser Only') }}
         </p>
         <div class="flex flex-wrap items-center gap-3">

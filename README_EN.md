@@ -8,7 +8,7 @@
 
 [![Live App](https://img.shields.io/badge/🌐_Launch_App-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
 [![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
-[![Unit Tests](https://img.shields.io/badge/Tests-84_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
+[![Unit Tests](https://img.shields.io/badge/Tests-Vitest-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#local-development)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
 [简体中文](./README.md) · [English](./README_EN.md) · [💬 Discussions](https://github.com/LingXi-fur/furkit/discussions) · [🐛 Feedback / Wishlist](https://github.com/LingXi-fur/furkit/issues/new/choose) · [Contributing](./CONTRIBUTING.md)
@@ -20,6 +20,12 @@
 <p align="center">
   <img src="./docs/screenshots/01-home.jpg" alt="FurKit Home" width="920" />
 </p>
+
+## v1.6 at a convention
+
+Use the [field board](https://lingxi-fur.github.io/furkit/#furselect) before each shoot. Move the alias, code and posting notes to a desktop with the roster file. Check identity and consent separately. Confirm each recipient's picks against filenames, then export a per-recipient checklist. Shared shots keep separate picks across sorting and project restore. Keep project files and full trackers private.
+
+[FurCon](https://lingxi-fur.github.io/furkit/#furcon) now checks overlaps and exports a floating local-time calendar. [FurPrint](https://lingxi-fur.github.io/furkit/#furprint) fits nine 63×88 mm FurDex cards on one A4 sheet.
 
 ## ✨ 12 Live Local-First Tools (Role Filter · `⌘K` Quick Jump · Offline PWA)
 
@@ -55,7 +61,7 @@
 ## 🔒 Privacy & Offline First
 
 - **Zero Server Uploads**: Every RAW photo, fursona image, and contact entry is processed strictly inside your browser memory or `localStorage`.
-- **Offline PWA**: Lazy-loaded per-tool bundles (41 kB gzip shell) + Service Worker caching let you add FurKit to your phone Home Screen and use PawTalk / FurPack / FurSelect even inside zero-signal convention halls.
+- **Offline pack** Select Download offline pack on the homepage before traveling. Wait for confirmation and test a reload offline. Demo photos require network access. Back up your projects separately.
 
 ## 🛠️ Local Development
 
@@ -64,7 +70,7 @@ git clone https://github.com/LingXi-fur/furkit.git
 cd furkit
 npm install
 npm run dev    # Local dev server
-npm test       # Run all 19 Vitest test suites (84 tests)
+npm test       # Run all Vitest tests
 npm run build  # Type-check & build for GitHub Pages
 ```
 

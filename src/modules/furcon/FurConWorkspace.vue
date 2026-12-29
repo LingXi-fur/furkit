@@ -37,6 +37,7 @@ import {
   type ConScheduleItem,
   type ConSlotType,
 } from './core/conLogic'
+import { conDate, findOverlaps, makeCalendar, validSlot } from './core/conCalendar'
 import { renderConSchedulePoster } from './core/conPosterRenderer'
 
 const { t, isZh } = useLocale()
@@ -75,7 +76,7 @@ function loadInitialState(): {
   }
   return {
     profile: createDefaultConProfile(),
-    items: createSampleConSchedule(),
+    items: [],
     budget: createDefaultConBudget(),
   }
 }
@@ -110,19 +111,49 @@ const newSlot = reactive({
   title: '',
   location: '',
   partner: '',
-  openForShoot: true,
+  openForShoot: false,
 })
 
+const editing = ref('')
+const conflicts = computed(() => findOverlaps(scheduleItems.value))
+const exportable = computed(() => conDate(profile.startDate ?? '', 'D1') && scheduleItems.value.length && scheduleItems.value.every(validSlot))
+const includePartners = ref(false)
+const publicItems = computed(() => filteredItems.value.map(slot =>
+  includePartners.value ? slot : { ...slot, partner: '' },
+))
+
+function updateDates() {
+  const start = profile.startDate ?? ''
+  profile.dateRange = start ? start + ' — ' + conDate(start, 'D3') : ''
+}
+
+function downloadCalendar() {
+  if (!exportable.value) return
+  const blob = new Blob([makeCalendar(profile.startDate!, scheduleItems.value)], { type: 'text/calendar;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'FurCon-' + profile.startDate + '.ics'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1200)
+}
+
+function editSlot(item: ConScheduleItem) {
+  editing.value = item.id
+  Object.assign(newSlot, item)
+  document.getElementById('con-edit-slot')?.scrollIntoView({ block: 'center' })
+}
+
 function applyConPreset(preset: ConPreset) {
+  profile.startDate = conDate(preset.dateRange.slice(0, 10).replaceAll('.', '-'), 'D1')
   profile.conName = isZh.value ? preset.conName : preset.conNameEn
   profile.city = isZh.value ? preset.city : preset.cityEn
   profile.dateRange = preset.dateRange
 }
 
 function addScheduleItem() {
-  if (!newSlot.title.trim()) return
+  if (!newSlot.title.trim() || !validSlot(newSlot)) return
   const item: ConScheduleItem = {
-    id: `slot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: editing.value || `slot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     day: newSlot.day,
     startTime: newSlot.startTime || '10:00',
     endTime: newSlot.endTime || '11:30',
@@ -132,7 +163,12 @@ function addScheduleItem() {
     partner: newSlot.partner.trim(),
     openForShoot: newSlot.openForShoot,
   }
+  if (editing.value) scheduleItems.value = scheduleItems.value.filter(row => row.id !== editing.value)
   scheduleItems.value.push(item)
+  editing.value = ''
+  dayFilter.value = 'all'
+  onlyOpenFilter.value = false
+  newSlot.openForShoot = false
   newSlot.title = ''
   newSlot.location = ''
   newSlot.partner = ''
@@ -143,10 +179,13 @@ function toggleOpenForShoot(item: ConScheduleItem) {
 }
 
 function deleteScheduleItem(id: string) {
+  if (editing.value === id) editing.value = ''
   scheduleItems.value = scheduleItems.value.filter((item) => item.id !== id)
 }
 
 function restoreSampleSchedule() {
+  if (scheduleItems.value.length && !confirm(t('载入示例会替换当前日程，继续吗？', 'Replace your schedule with the sample?'))) return
+  editing.value = ''
   scheduleItems.value = createSampleConSchedule()
 }
 
@@ -176,7 +215,7 @@ const groupedVisibleDays = computed<Array<{ day: ConDay; items: ConScheduleItem[
 )
 
 const shareText = computed(() =>
-  buildScheduleShareText(profile, scheduleItems.value, isZh.value),
+  buildScheduleShareText(profile, publicItems.value, isZh.value),
 )
 
 const budgetSummary = computed(() => calculateConBudget(budget))
@@ -229,7 +268,7 @@ function applyBudgetPreset(kind: 'local' | 'standard' | 'deluxe') {
 }
 
 function downloadSchedulePoster() {
-  const canvas = renderConSchedulePoster(profile, scheduleItems.value, isZh.value)
+  const canvas = renderConSchedulePoster(profile, publicItems.value, isZh.value)
   canvas.toBlob((blob) => {
     if (!blob) return
     const url = URL.createObjectURL(blob)
@@ -308,6 +347,7 @@ async function onImportJson(e: Event) {
     return
   }
   Object.assign(profile, parsed.profile)
+  editing.value = ''
   scheduleItems.value = parsed.items
   Object.assign(budget, parsed.budget)
   importNoticeIsError.value = false
@@ -337,7 +377,7 @@ async function onImportJson(e: Event) {
             <p class="text-xs sm:text-sm text-stone-500">
               {{
                 t(
-                  '专为 2026 国内兽聚参展打造：整理 D1-D3 出毛/约拍/大合照/换无料档期，一键导出 1080px 约拍空档长图，并精准算清拼房分摊预算。',
+                  '整理 D1-D3 出毛/约拍/大合照/换无料档期，一键导出 1080px 约拍空档长图，并精准算清拼房分摊预算。',
                   'Plan your D1–D3 fursuit, shoot, group photo & freebie slots, export a crisp 1080px PNG schedule poster, and split hotel & con expenses cleanly.',
                 )
               }}
@@ -409,16 +449,23 @@ async function onImportJson(e: Event) {
     <div v-if="activeTab === 'schedule'" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- Left: Presets + Add Slot + Interactive Timeline -->
       <section class="lg:col-span-8 space-y-4">
-        <!-- Active 2026 Con Preset Picker -->
-        <div class="rounded-2xl bg-white border border-stone-200 p-4 shadow-xs space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-xs font-extrabold text-stone-700">
-              🎪 {{ t('快速套用 2026 活跃兽聚预设', 'Quick 2026 Furry Con Presets') }}
-            </h2>
-            <span class="text-[11px] text-stone-400">
-              {{ t('点击自动填充展会名称、城市与参考档期', 'Click to fill event name, city & dates') }}
-            </span>
+        <section class="rounded-2xl bg-white border border-stone-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-end gap-3 text-sm">
+            <label class="min-w-32 flex-1 font-bold">{{ t('活动名称', 'Convention') }}
+              <input v-model="profile.conName" class="w-full mt-1 p-2 border border-stone-200 rounded-xl font-normal" :placeholder="t('填写你的场次', 'Your convention')" />
+            </label>
+            <label class="font-bold max-w-full">{{ t('D1 日期', 'D1 date') }}
+              <input v-model="profile.startDate" type="date" class="block w-full mt-1 p-2 border border-stone-200 rounded-xl font-normal" @change="updateDates" />
+            </label>
+            <button type="button" class="rounded-xl bg-emerald-700 text-white px-4 py-2.5 font-bold disabled:opacity-40 cursor-pointer" :disabled="!exportable" @click="downloadCalendar">
+              {{ t('导出日历 .ics', 'Export calendar .ics') }}
+            </button>
           </div>
+          <p class="text-xs text-stone-600">{{ t('选择首日并添加行程后，可一次导出全部时段。日历使用设备当地时间，含标题和地点，不写入搭子或联系方式。', 'Choose D1 and add a slot. Calendar export includes all titles and places in local time. Partner and contact fields are omitted.') }}</p>
+          <p v-if="conflicts.size" role="status" class="text-xs font-bold text-amber-800">{{ t(`有 ${conflicts.size} 条行程时间重叠，点下方“编辑”调整。`, `${conflicts.size} slots overlap. Edit them below.`) }}</p>
+          <details class="text-xs text-stone-600">
+            <summary class="cursor-pointer py-2">{{ t('往届活动名称与日期示例（2026）', 'Past examples from 2026') }}</summary>
+            <p class="pb-2">{{ t('只作历史参考，当期日期请以主办方为准。', 'Past dates only. Confirm the current dates with the organizer.') }}</p>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="preset in CON_PRESETS"
@@ -438,13 +485,14 @@ async function onImportJson(e: Event) {
               </span>
             </button>
           </div>
-        </div>
+          </details>
+        </section>
 
         <!-- Quick Add Slot Form -->
         <div class="rounded-2xl bg-white border border-stone-200 p-4 sm:p-5 shadow-xs space-y-3">
           <h2 class="text-sm font-extrabold text-stone-900 flex items-center gap-1.5">
-            <Plus class="w-4 h-4 text-amber-600" />
-            {{ t('新增兽聚日程时段', 'Add Schedule Slot') }}
+            <Plus id="con-edit-slot" class="w-4 h-4 text-amber-600" />
+            {{ editing ? t('编辑行程', 'Edit slot') : t('新增兽聚日程时段', 'Add Schedule Slot') }}
           </h2>
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
             <select
@@ -495,6 +543,7 @@ async function onImportJson(e: Event) {
             />
           </div>
 
+          <p v-if="!validSlot(newSlot)" role="alert" class="text-xs text-rose-800">{{ t('结束时间需晚于开始时间。跨日请分两段填写。', 'End must be later on the same day. Split overnight events.') }}</p>
           <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
             <label
               class="inline-flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-3 py-1.5 rounded-xl cursor-pointer select-none"
@@ -506,12 +555,12 @@ async function onImportJson(e: Event) {
 
             <button
               type="button"
-              :disabled="!newSlot.title.trim()"
+              :disabled="!newSlot.title.trim() || !validSlot(newSlot)"
               class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white text-xs font-extrabold transition cursor-pointer"
               @click="addScheduleItem"
             >
               <Plus class="w-4 h-4" />
-              {{ t('加入日程表', 'Add Slot') }}
+              {{ editing ? t('保存修改', 'Save changes') : t('加入日程表', 'Add Slot') }}
             </button>
           </div>
         </div>
@@ -572,7 +621,7 @@ async function onImportJson(e: Event) {
                 <span
                   class="px-2.5 py-0.5 rounded-lg bg-zinc-900 text-amber-400 font-mono text-xs font-extrabold"
                 >
-                  {{ group.day }}
+                  {{ group.day }} {{ conDate(profile.startDate || '', group.day) }}
                 </span>
                 <h3 class="text-sm font-extrabold text-stone-800">
                   {{
@@ -624,6 +673,8 @@ async function onImportJson(e: Event) {
                       </span>
                       <span class="font-extrabold text-sm text-stone-900 break-words">
                         {{ item.title }}
+                        <small v-if="conflicts.has(item.id)" class="text-amber-800 bg-amber-50 px-2 rounded">{{ t('重叠', 'Overlap') }}</small>
+                        <small v-if="!validSlot(item)" class="text-rose-700">{{ t('时间无效', 'Invalid times') }}</small>
                       </span>
                     </div>
 
@@ -640,8 +691,8 @@ async function onImportJson(e: Event) {
                   </div>
                 </div>
 
-                <!-- Right Controls: Toggle Open Badge + Delete -->
-                <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0 self-end sm:self-center">
+                  <button type="button" class="text-xs px-2 py-2 text-stone-700 underline cursor-pointer" @click="editSlot(item)">{{ t('编辑', 'Edit') }}</button>
                   <button
                     type="button"
                     class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition cursor-pointer"
@@ -701,8 +752,8 @@ async function onImportJson(e: Event) {
             <p class="text-xs text-zinc-400">
               {{
                 t(
-                  '自动按 D1 / D2 / D3 分组排版，高亮「✨ 可约拍/可抓」绿色徽章，直接发 QQ 空间 / 小红书 / 微博扩列。',
-                  'Auto-grouped by D1–D3 with glowing open-slot badges, ready for social posts & group chats.',
+                  `海报和文案只导出当前筛选的 ${publicItems.length} 条。可先选“只看可约拍/可抓”再分享。请检查标题与地点。`,
+                  `Poster and text include ${publicItems.length} filtered slots. Choose Open Only to share availability. Check titles and locations.`,
                 )
               }}
             </p>
@@ -775,7 +826,7 @@ async function onImportJson(e: Event) {
             <button
               type="button"
               class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-sm transition cursor-pointer"
-              @click="downloadSchedulePoster"
+              :disabled="!publicItems.length" @click="downloadSchedulePoster"
             >
               <ImageDown class="w-4 h-4" />
               {{ t('一键导出 1080px 档期长图 PNG', 'Export 1080px Schedule Poster PNG') }}
@@ -783,7 +834,7 @@ async function onImportJson(e: Event) {
             <button
               type="button"
               class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-xs transition cursor-pointer"
-              @click="copyScheduleText"
+              :disabled="!publicItems.length" @click="copyScheduleText"
             >
               <Check v-if="copiedSchedule" class="w-3.5 h-3.5 text-emerald-400" />
               <Copy v-else class="w-3.5 h-3.5" />
@@ -799,6 +850,7 @@ async function onImportJson(e: Event) {
             <summary class="cursor-pointer font-bold text-zinc-400 select-none">
               {{ t('预览可复制的行程纯文本', 'Preview shareable schedule text') }}
             </summary>
+            <label class="flex gap-2 items-center"><input v-model="includePartners" type="checkbox" />{{ t('海报和文案附带搭子姓名', 'Include partner names on poster and text') }}</label>
             <pre class="mt-2 whitespace-pre-wrap font-sans leading-relaxed text-zinc-200 max-h-56 overflow-y-auto">{{ shareText }}</pre>
           </details>
         </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   Camera,
   Check,
@@ -19,6 +19,7 @@ import { useLocale } from '../../../i18n'
 
 const { t } = useLocale()
 const store = useFurSelect()
+onBeforeUnmount(store.dispose)
 
 const lightboxPhotoId = ref<string | null>(null)
 
@@ -70,6 +71,7 @@ function handleLightboxAssignGroup(photoId: string, groupId: string, additive: b
 const steps = computed(() => [
   {
     id: 1 as WorkspaceStep,
+    compact: t('1. 导入分组', '1. Import'),
     icon: UploadCloud,
     title: t('1. 导入与毛毛分组', '1. Import & Group'),
     desc: t('混拍分毛毛 · JPG+RAW配对', 'Group Mixed Con Shots'),
@@ -78,6 +80,7 @@ const steps = computed(() => [
   },
   {
     id: 2 as WorkspaceStep,
+    compact: t('2. 找人', '2. Find'),
     icon: UserSearch,
     title: t('2. 捞毛与社媒档案', '2. Find & Track'),
     desc: t('寻人拼图 · 通讯录 · 返图进度', 'Find Collage & Contacts'),
@@ -86,6 +89,7 @@ const steps = computed(() => [
   },
   {
     id: 3 as WorkspaceStep,
+    compact: t('3. 收回复', '3. Picks'),
     icon: Grid2x2,
     title: t('3. 选片图与回复解析', '3. Proof & Reply'),
     desc: t('按毛出联系表 · 粘QQ回复', 'Proof Sheet & QQ Parser'),
@@ -94,6 +98,7 @@ const steps = computed(() => [
   },
   {
     id: 4 as WorkspaceStep,
+    compact: t('4. 返图', '4. Export'),
     icon: HeartHandshake,
     title: t('4. LR 导出与返图署名', '4. LR Export & Credits'),
     desc: t('LR筛选 · .XMP星标 · 署名卡', 'LR XMP · Scripts · Credits'),
@@ -113,14 +118,17 @@ function goToStep(stepId: WorkspaceStep) {
 <template>
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
     <!-- Module Header -->
+    <div v-if="store.saveFailed.value" role="alert" class="p-3 rounded-xl bg-rose-50 text-rose-900 text-sm">
+      {{ t('当前浏览器无法自动保存。离开前请导出工程文件。', 'Autosave is unavailable. Export the project before leaving.') }}
+    </div>
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-100/90 px-2.5 py-1 rounded-full mb-2">
           <Camera class="w-3.5 h-3.5" />
-          FurSelect v0.4 · {{ t('4分区视觉分毛 · EXIF时间 · 捞毛拼图 · Lightroom 联动', '4-Zone Visual Grouping · EXIF · Finder · Lightroom Sync') }}
+          FurSelect · {{ t('现场码牌 · 独立回选 · Lightroom', 'Field board · Picks · Lightroom') }}
         </div>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900">
-          {{ t('毛选片 · 几百张混拍到精准捞毛返图', 'FurSelect · From Mixed Con Shoot to Delivery') }}
+          {{ t('毛选片 · 从拍摄到返图', 'FurSelect · From Mixed Con Shoot to Delivery') }}
         </h1>
       </div>
 
@@ -153,7 +161,7 @@ function goToStep(stepId: WorkspaceStep) {
         :key="step.id"
         type="button"
         :disabled="!step.enabled"
-        class="relative flex items-center gap-3 p-3.5 rounded-2xl border text-left transition"
+        class="relative flex items-center gap-2 sm:gap-3 px-2 py-3 sm:p-3.5 rounded-2xl border text-left transition" :aria-current="store.activeStep.value === step.id ? 'step' : undefined"
         :class="[
           store.activeStep.value === step.id
             ? 'border-amber-500 bg-white shadow-sm ring-2 ring-amber-500/20 cursor-pointer'
@@ -164,7 +172,7 @@ function goToStep(stepId: WorkspaceStep) {
         @click="goToStep(step.id)"
       >
         <div
-          class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition"
+          class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 transition"
           :class="
             store.activeStep.value === step.id
               ? 'bg-amber-500 text-white'
@@ -179,15 +187,15 @@ function goToStep(stepId: WorkspaceStep) {
 
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-1.5">
-            <p class="text-xs sm:text-sm font-bold text-stone-900 truncate">{{ step.title }}</p>
+            <p class="text-xs sm:text-sm font-bold text-stone-900"><span class="hidden sm:inline">{{ step.title }}</span><span class="sm:hidden">{{ step.compact }}</span></p>
             <span
               v-if="step.badge"
-              class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 font-mono text-[10px] font-bold shrink-0"
+              class="hidden sm:block px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 font-mono text-[10px] font-bold shrink-0"
             >
               {{ step.badge }}
             </span>
           </div>
-          <p class="text-[11px] text-stone-500 truncate mt-0.5">{{ step.desc }}</p>
+          <p class="hidden sm:block text-[11px] text-stone-500 mt-0.5">{{ step.desc }}</p>
         </div>
       </button>
     </nav>

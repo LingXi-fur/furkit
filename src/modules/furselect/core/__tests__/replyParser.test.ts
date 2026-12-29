@@ -94,6 +94,15 @@ describe('parseSelectionReply (中文/自然语言选片回复解析)', () => {
     expect(res.warnings.length).toBeGreaterThan(0)
   })
 
+  it('distinguishes enumerated picks, global exclusions and unrelated chat numbers', () => {
+    const parse = (text: string) => parseSelectionReply(text, { maxIndex: 5 }).selected
+    expect(parse('1、3 都要')).toEqual([1, 3])
+    expect(parse('除了2、4全都要')).toEqual([1, 3, 5])
+    expect(parse('全都要，去掉 2，4')).toEqual([1, 3, 5])
+    expect(parse('全都不要')).toEqual([])
+    expect(parse('QQ 12345678 https://example.org/02 我要 3')).toEqual([3])
+  })
+
   it('handles reversed ranges gracefully with a warning', () => {
     const res = parseSelectionReply('8-5', { maxIndex: 10 })
     expect(res.selected).toEqual([5, 6, 7, 8])

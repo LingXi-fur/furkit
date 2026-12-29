@@ -21,7 +21,8 @@ import {
 } from '../core/visualFurClusterer'
 import { extractRawPreviewBlob } from '../core/rawPreview'
 import { readExifMetaFromFile } from '../core/exifReader'
-import { parseSelectionReply, type ParseReplyResult } from '../core/replyParser'
+import { assignPicks, changeGroups, isManual, issuedPhotos, pickedFor, recipients, setPick } from '../core/proofing'
+import { parseSelectionReply } from '../core/replyParser'
 import type { RenderedPage } from '../core/previewRenderer'
 import { createDemoGroups, DEMO_PHOTOS } from '../demoData'
 import type {
@@ -36,6 +37,7 @@ import type {
   NumberingOptions,
   PairingStats,
   PhotoItem,
+  ProofSheet,
   SavedFursuiterProfile,
   SinglePreviewOptions,
   SortMode,
@@ -62,13 +64,14 @@ function readJsonStorage<T>(key: string, fallback: T): T {
   }
 }
 
-function writeJsonStorage(key: string, value: unknown): void {
-  if (typeof window === 'undefined') return
+function writeJsonStorage(key: string, value: unknown): boolean {
+  if (typeof window === 'undefined') return false
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    // Ignore quota errors
+    return false
   }
+  return true
 }
 
 /**
@@ -250,13 +253,15 @@ export function useFurSelect() {
     badgeStyle: 'letters',
     watermarkText: savedPrefs.watermarkText || '返图寻人预览',
     showPhotoCount: true,
-    showNotes: true,
+    showNotes: false,
     jpegQuality: 0.9,
   })
 
   const renderedPages = ref<RenderedPage[]>([])
   const replyInput = ref('')
-  const lastParseResult = ref<ParseReplyResult | null>(null)
+  const proofs = ref<ProofSheet[]>([])
+  const undoLast = ref<(() => void) | null>(null)
+  const saveFailed = ref(false)
 
   const creditTemplate = ref<CreditTemplateId>(savedPrefs.creditTemplate ?? 'qq-clean')
   const creditInfo = reactive<CreditInfo>({
@@ -269,7 +274,7 @@ export function useFurSelect() {
     eventName: savedPrefs.eventName || '',
     shootDate: new Date().toISOString().slice(0, 10),
     customTags: '',
-    extraNote: '返图可自由发动态，欢迎艾特我～',
+    extraNote: '',
     deliveryPlatform: '夸克网盘',
     deliveryLink: '',
     deliveryCode: '',
@@ -284,6 +289,7 @@ export function useFurSelect() {
       creditTemplate.value,
     ],
     () => {
+      if (isDemoMode.value) return
       writeJsonStorage(PREFS_STORAGE_KEY, {
         photographer: creditInfo.photographer,
         watermarkText: contactOptions.watermarkText,
@@ -307,7 +313,7 @@ export function useFurSelect() {
 
   // Auto-save real (non-demo) session snapshot so closing the browser never loses grouping/numbering
   function persistCurrentSession() {
-    if (isDemoMode.value || photos.value.length === 0) return
+    if (isDemoMode.value || (!photos.value.length && !groups.value.length)) return
     const snapshot = buildSessionSnapshot({
       eventName: creditInfo.eventName,
       photographer: creditInfo.photographer,
@@ -315,13 +321,17 @@ export function useFurSelect() {
       numbering: { ...numbering },
       groups: groups.value,
       photos: photos.value,
+      proofs: proofs.value,
     })
     savedSession.value = snapshot
-    writeJsonStorage(SESSION_STORAGE_KEY, snapshot)
+    saveFailed.value = !writeJsonStorage(SESSION_STORAGE_KEY, snapshot)
   }
 
   watch(
-    () => [groups.value, photos.value.map((p) => `${p.id}:${p.groupIds.join(',')}:${p.selected}`)],
+    () => [
+      groups.value, proofs.value, sortMode.value, numbering, creditInfo.eventName, creditInfo.photographer,
+      photos.value.map(p => [p.id, p.groupIds, p.selected, p.pickedBy, p.manualPick]),
+    ],
     () => {
       persistCurrentSession()
     },
@@ -339,10 +349,44 @@ export function useFurSelect() {
     return groups.value.find((g) => g.id === activeGroupId.value) ?? null
   })
 
-  /** Scoped photo view respecting activeGroupId (and group-local 01..N numbering when on a single fursuiter) */
-  const scopedPhotos = computed<PhotoItem[]>(() =>
-    getScopedPhotos(photos.value, activeGroupId.value, numbering, useGroupLocalNumbering.value),
-  )
+  const activeProof = computed(() => proofs.value.find(s => s.scope === activeGroupId.value))
+  function scopeFor(id: string) {
+    return getScopedPhotos(photos.value, id, numbering, useGroupLocalNumbering.value,
+      proofs.value.find(s => s.scope === id))
+  }
+  const scopedPhotos = computed(() => scopeFor(activeGroupId.value))
+  const replyPhotos = computed(() => issuedPhotos(scopedPhotos.value, activeProof.value))
+  const newPhotoCount = computed(() => scopedPhotos.value.length - replyPhotos.value.length)
+  const requestedCopies = computed(() => photos.value.reduce((n, p) => n + recipients(p).length, 0))
+
+  // Only commit numbers for the exact scope and revision that finished rendering.
+  // Deleted rows remain reserved, and subsequent sheets append new numbers.
+  function issueNumbers(scope: string, rendered: PhotoItem[]) {
+    if (!rendered.length) return false
+    const current = scopeFor(scope)
+    const byId = new Map(current.map(p => [p.id, p.code]))
+    if (current.length !== rendered.length || rendered.some(p => byId.get(p.id) !== p.code)) return false
+    const prev = proofs.value.find(s => s.scope === scope)
+    const rows = prev?.rows.slice() ?? []
+    const seen = new Set(rows.map(row => row[0]))
+    const canonical = new Map(photos.value.map(p => [p.id, p]))
+    for (const frame of rendered) {
+      const p = canonical.get(frame.id)!
+      p.proofTag ??= makeUid('frame')
+      if (!seen.has(p.proofTag)) rows.push([p.proofTag, frame.index, frame.code])
+    }
+    const local = !['all', 'multi', 'ungrouped'].includes(scope) && useGroupLocalNumbering.value
+    const next = { scope, prefix: numbering.prefix, minDigits: numbering.minDigits, local, ...prev, rows }
+    proofs.value = [...proofs.value.filter(p => p.scope !== scope), next]
+    return true
+  }
+
+  function resetNumbers() {
+    proofs.value = proofs.value.filter(s => s.scope !== activeGroupId.value)
+    replyInput.value = ''
+    if (activeGroup.value) activeGroup.value.replyInput = ''
+    revokeRenderedPages()
+  }
 
   const selectedPhotos = computed(() => photos.value.filter((p) => p.selected))
   const scopedSelectedPhotos = computed(() => scopedPhotos.value.filter((p) => p.selected))
@@ -379,7 +423,15 @@ export function useFurSelect() {
     return Array.from(set)
   })
 
+  let generation = 0
+  function dispose() {
+    revokePreviewUrls(photos.value)
+    revokeRenderedPages()
+    visualSignatureCache.clear()
+  }
+
   function revokePreviewUrls(items: PhotoItem[]) {
+    generation++
     for (const p of items) {
       if (p.previewUrl && p.previewUrl.startsWith('blob:')) {
         URL.revokeObjectURL(p.previewUrl)
@@ -400,14 +452,18 @@ export function useFurSelect() {
    * Switch active fursuiter scope and automatically sync group-specific reply text & credit info.
    */
   function setActiveGroup(groupId: string) {
-    // Save current reply text back to previous group if applicable
-    if (activeGroup.value) {
-      activeGroup.value.replyInput = replyInput.value
+    undoLast.value = null
+    replyInput.value = ''
+    if (activeGroupId.value !== groupId) {
+      creditInfo.deliveryCode = ''
+      creditInfo.deliveryLink = ''
+      creditInfo.fursuiter = ''
+      creditInfo.characterName = ''
+      creditInfo.maker = ''
+      contactOptions.title = creditInfo.eventName || 'FurSelect'
     }
-
     activeGroupId.value = groupId
     revokeRenderedPages()
-    lastParseResult.value = null
 
     const nextGroup = groups.value.find((g) => g.id === groupId)
     if (nextGroup) {
@@ -439,11 +495,13 @@ export function useFurSelect() {
       status: initial.status ?? 'finding',
       contacts: initial.contacts ? initial.contacts.map((c) => ({ ...c })) : [],
       coverPhotoId: initial.coverPhotoId,
+      fieldCode: initial.fieldCode,
+      permission: initial.permission ?? 'ask',
       replyInput: initial.replyInput ?? '',
       notes: initial.notes ?? '',
     }
     groups.value.push(group)
-    return group
+    return groups.value[groups.value.length - 1]
   }
 
   function updateGroup(groupId: string, patch: Partial<FursuiterGroup>) {
@@ -460,14 +518,16 @@ export function useFurSelect() {
   }
 
   function deleteGroup(groupId: string) {
+    undoLast.value = null
+    proofs.value = proofs.value.filter(s => s.scope !== groupId)
     groups.value = groups.value.filter((g) => g.id !== groupId)
     for (const p of photos.value) {
       if (p.groupIds.includes(groupId)) {
-        p.groupIds = p.groupIds.filter((id) => id !== groupId)
+        changeGroups(p, p.groupIds.filter((id) => id !== groupId))
       }
     }
     if (activeGroupId.value === groupId) {
-      activeGroupId.value = 'all'
+      setActiveGroup('all')
     }
   }
 
@@ -479,7 +539,7 @@ export function useFurSelect() {
       if (p.groupIds.includes(sourceId)) {
         const next = p.groupIds.filter((id) => id !== sourceId)
         if (!next.includes(targetId)) next.push(targetId)
-        p.groupIds = next
+        changeGroups(p, next, targetId)
       }
     }
     deleteGroup(sourceId)
@@ -490,26 +550,30 @@ export function useFurSelect() {
     groupId: string,
     mode: 'replace' | 'add' | 'remove' = 'replace',
   ) {
+    undoLast.value = null
+    revokeRenderedPages()
     const idSet = new Set(photoIds)
     for (const p of photos.value) {
       if (!idSet.has(p.id)) continue
       if (mode === 'replace') {
-        p.groupIds = [groupId]
+        changeGroups(p, [groupId])
       } else if (mode === 'add') {
         if (!p.groupIds.includes(groupId)) {
-          p.groupIds = [...p.groupIds, groupId]
+          changeGroups(p, [...p.groupIds, groupId])
         }
       } else if (mode === 'remove') {
-        p.groupIds = p.groupIds.filter((id) => id !== groupId)
+        changeGroups(p, p.groupIds.filter((id) => id !== groupId))
       }
     }
   }
 
   function clearPhotoGroups(photoIds: string[]) {
+    undoLast.value = null
+    revokeRenderedPages()
     const idSet = new Set(photoIds)
     for (const p of photos.value) {
       if (idSet.has(p.id)) {
-        p.groupIds = []
+        changeGroups(p, [])
       }
     }
   }
@@ -533,7 +597,7 @@ export function useFurSelect() {
 
     if (!onlyUngrouped) {
       groups.value = []
-      for (const p of photos.value) p.groupIds = []
+      for (const p of photos.value) changeGroups(p, [])
       activeGroupId.value = 'all'
     }
 
@@ -606,7 +670,7 @@ export function useFurSelect() {
     if (clusters.length === 0) return 0
     if (replaceAllExisting) {
       groups.value = []
-      for (const p of photos.value) p.groupIds = []
+      for (const p of photos.value) changeGroups(p, [])
       activeGroupId.value = 'all'
     }
 
@@ -725,29 +789,48 @@ export function useFurSelect() {
       numbering: { ...numbering },
       groups: groups.value,
       photos: photos.value,
+      proofs: proofs.value,
     })
     return JSON.stringify(snapshot, null, 2)
   }
 
   function restoreFromSnapshot(snapshot: FurSelectSessionSnapshot): { matchedLivePhotos: number } {
     isDemoMode.value = false
-    if (snapshot.eventName) creditInfo.eventName = snapshot.eventName
-    if (snapshot.photographer) creditInfo.photographer = snapshot.photographer
+    revokeRenderedPages()
+    setActiveGroup('all')
+    proofs.value = snapshot.proofs ?? []
+    creditInfo.eventName = snapshot.eventName
+    creditInfo.photographer = snapshot.photographer
+    creditInfo.deliveryLink = ''
+    creditInfo.deliveryCode = ''
     sortMode.value = snapshot.sortMode
     Object.assign(numbering, snapshot.numbering)
     groups.value = snapshot.groups.map((g) => ({
       ...g,
+      permission: g.permission ?? 'ask',
       contacts: g.contacts.map((c) => ({ ...c })),
     }))
 
-    if (photos.value.length > 0) {
-      const { matchedCount, updatedPhotos } = reconcileSnapshotWithPhotos(photos.value, snapshot)
-      photos.value = updatedPhotos
-      return { matchedLivePhotos: matchedCount }
+    const live = photos.value.filter(p => p.jpgFile || p.rawFiles.length).map(p => ({
+      ...p, groupIds: [], selected: false, manualPick: false, pickedBy: [], proofTag: undefined,
+    }))
+    const { matchedCount, updatedPhotos, unmatched } = reconcileSnapshotWithPhotos(live, snapshot)
+    const combined = [...updatedPhotos, ...restoreMetadata(unmatched)]
+    photos.value = live.length ? resortAndRenumberPhotos(combined, sortMode.value, numbering) : combined
+    stats.value = {
+      totalPhotos: combined.length,
+      pairedJpgAndRaw: combined.filter(p => p.jpgName && p.rawNames.length).length,
+      jpgOnly: combined.filter(p => p.jpgName && !p.rawNames.length).length,
+      rawOnly: combined.filter(p => !p.jpgName && p.rawNames.length).length,
+      withSidecars: combined.filter(p => p.sidecarFiles.length).length,
+      pairedAcrossFolders: combined.filter(p => p.pairedAcrossFolders).length,
+      ignoredFiles: 0,
     }
+    return { matchedLivePhotos: matchedCount }
+  }
 
-    // Restore metadata-only photo list so user can paste replies & export LR filters without re-dragging files!
-    photos.value = snapshot.photos.map((sp, idx) => ({
+  function restoreMetadata(rows: FurSelectSessionSnapshot['photos']): PhotoItem[] {
+    return rows.map((sp, idx) => ({
       id: `restored::${sp.directory}::${sp.stem}::${idx}`,
       index: sp.index,
       code: sp.code,
@@ -766,17 +849,10 @@ export function useFurSelect() {
       previewStatus: 'idle',
       groupIds: [...sp.groupIds],
       selected: sp.selected,
+      proofTag: sp.proofTag,
+      pickedBy: sp.pickedBy && [...sp.pickedBy],
+      manualPick: sp.manualPick,
     }))
-    stats.value = {
-      totalPhotos: photos.value.length,
-      pairedJpgAndRaw: photos.value.filter((p) => p.jpgName && p.rawNames.length > 0).length,
-      jpgOnly: photos.value.filter((p) => p.jpgName && p.rawNames.length === 0).length,
-      rawOnly: photos.value.filter((p) => !p.jpgName && p.rawNames.length > 0).length,
-      withSidecars: 0,
-      pairedAcrossFolders: 0,
-      ignoredFiles: 0,
-    }
-    return { matchedLivePhotos: 0 }
   }
 
   function importSessionJson(rawJson: string): { matchedLivePhotos: number; groupCount: number } {
@@ -786,6 +862,7 @@ export function useFurSelect() {
   }
 
   async function hydratePreviews(items: PhotoItem[]) {
+    const currentGeneration = generation
     const rawTasks: PhotoItem[] = []
     const exifTasks: PhotoItem[] = []
 
@@ -805,6 +882,7 @@ export function useFurSelect() {
     // Lightly read first 64KB EXIF shutter timestamps & camera models (prevents SD copy/LR export timestamp bugs!)
     void (async () => {
       for (let i = 0; i < exifTasks.length; i++) {
+        if (generation !== currentGeneration) break
         const item = exifTasks[i]
         const targetBlob = item.jpgFile ?? item.rawFiles[0]
         if (!targetBlob) continue
@@ -822,15 +900,16 @@ export function useFurSelect() {
 
     if (rawTasks.length === 0) return
 
-    const concurrency = 4
+    const concurrency = 1
     let cursor = 0
 
     const worker = async () => {
-      while (cursor < rawTasks.length) {
+      while (cursor < rawTasks.length && generation === currentGeneration) {
         const current = rawTasks[cursor++]
         const rawFile = current.rawFiles[0]
         try {
           const extracted = await extractRawPreviewBlob(rawFile)
+          if (generation !== currentGeneration) break
           if (extracted) {
             current.previewUrl = URL.createObjectURL(extracted.blob)
             current.previewSource = 'raw-embedded'
@@ -844,7 +923,7 @@ export function useFurSelect() {
           current.previewStatus = 'error'
           current.previewError = err instanceof Error ? err.message : '读取 RAW 预览失败'
         } finally {
-          rawExtractProgress.done++
+          if (generation === currentGeneration) rawExtractProgress.done++
         }
       }
     }
@@ -854,7 +933,13 @@ export function useFurSelect() {
 
   async function importEntries(entries: FileEntryLike[], mode: 'replace' | 'append' = 'replace') {
     if (entries.length === 0) return
+    undoLast.value = null
     isImporting.value = true
+    if (isDemoMode.value) {
+      proofs.value = []
+      groups.value = []
+      setActiveGroup('all')
+    }
     try {
       // Preserve any existing group assignments / selections by stem when re-importing or appending
       const previousSnapshot =
@@ -931,13 +1016,17 @@ export function useFurSelect() {
 
       let nextItems = result.items
       if (previousSnapshot) {
-        nextItems = reconcileSnapshotWithPhotos(result.items, previousSnapshot).updatedPhotos
+        const { updatedPhotos, unmatched } = reconcileSnapshotWithPhotos(result.items, previousSnapshot)
+        nextItems = updatedPhotos
+        if (mode === 'append' && unmatched.length) {
+          nextItems = resortAndRenumberPhotos([...updatedPhotos, ...restoreMetadata(unmatched)], sortMode.value, numbering)
+          result.stats.totalPhotos = nextItems.length
+        }
       }
 
       photos.value = nextItems
       stats.value = result.stats
       ignoredFileNames.value = result.ignoredFileNames
-      lastParseResult.value = null
 
       await hydratePreviews(photos.value)
     } finally {
@@ -948,6 +1037,8 @@ export function useFurSelect() {
   async function loadDemoPhotos() {
     revokePreviewUrls(photos.value)
     revokeRenderedPages()
+    proofs.value = []
+    setActiveGroup('all')
     isDemoMode.value = true
     numbering.prefix = ''
     numbering.minDigits = 2
@@ -1000,7 +1091,7 @@ export function useFurSelect() {
     }
 
     photos.value = loadedItems
-    groups.value = demoGroups
+    groups.value = demoGroups.map(g => ({ ...g, permission: 'public' }))
     stats.value = {
       totalPhotos: loadedItems.length,
       pairedJpgAndRaw: loadedItems.length,
@@ -1023,87 +1114,93 @@ export function useFurSelect() {
   }
 
   function applySortAndNumbering() {
+    undoLast.value = null
     if (photos.value.length === 0) return
     photos.value = resortAndRenumberPhotos(photos.value, sortMode.value, { ...numbering })
     revokeRenderedPages()
   }
 
-  function applyParsedReply(rawText?: string): ParseReplyResult {
-    if (rawText !== undefined) {
-      replyInput.value = rawText
-    }
-    if (activeGroup.value) {
-      activeGroup.value.replyInput = replyInput.value
-    }
-
-    const currentScope = scopedPhotos.value
-    const maxIdx =
-      currentScope.length > 0 ? currentScope[currentScope.length - 1].index : undefined
-    const minIdx = currentScope.length > 0 ? currentScope[0].index : 1
-
-    const parsed = parseSelectionReply(replyInput.value, {
-      minIndex: minIdx,
-      maxIndex: maxIdx,
-      codePrefix: numbering.prefix,
-      photos: currentScope.map((p) => ({
-        index: p.index,
-        code: p.code,
-        stem: p.stem,
+  const lastParseResult = computed(() => {
+    if (!replyInput.value.trim()) return null
+    const scope = replyPhotos.value
+    const minIndex = scope.reduce((low, p) => Math.min(low, p.index), Infinity)
+    const maxIndex = scope.reduce((high, p) => Math.max(high, p.index), 0)
+    return parseSelectionReply(replyInput.value, {
+      minIndex: Number.isFinite(minIndex) ? minIndex : 1,
+      maxIndex,
+      codePrefix: activeProof.value?.prefix ?? numbering.prefix,
+      photos: scope.map(p => ({
+        index: p.index, code: p.code, stem: p.stem,
         filenames: [p.jpgName, ...p.rawNames].filter((x): x is string => Boolean(x)),
       })),
     })
+  })
 
-    lastParseResult.value = parsed
+  const replyMatches = computed(() => {
+    const indices = new Set(lastParseResult.value?.selected)
+    return replyPhotos.value.filter(p => indices.has(p.index))
+  })
 
-    // Map scoped local indices back to canonical photo IDs
-    const selectedScopeIds = new Set(
-      currentScope.filter((p) => parsed.selected.includes(p.index)).map((p) => p.id),
-    )
-    const scopeIdSet = new Set(currentScope.map((p) => p.id))
-
-    for (const p of photos.value) {
-      if (scopeIdSet.has(p.id)) {
-        p.selected = selectedScopeIds.has(p.id)
-      }
+  function applyParsedReply(mode: 'replace' | 'add' = 'replace') {
+    const matches = replyMatches.value
+    if (!matches.length) return false
+    const scope = replyPhotos.value
+    const group = activeGroup.value
+    const ids = new Set(matches.map(p => p.id))
+    const eligible = new Set(scope.map(p => p.id))
+    const before = photos.value.filter(p => eligible.has(p.id))
+      .map(p => ({ p, ids: [...recipients(p)], manual: isManual(p) }))
+    const oldReply = group?.replyInput ?? ''
+    if (!activeProof.value && !issueNumbers(activeGroupId.value, scope)) return false
+    if (group) group.replyInput = replyInput.value
+    for (const { p } of before) {
+      if (mode === 'replace' || ids.has(p.id)) setPick(p, group?.id ?? null, ids.has(p.id))
     }
-    return parsed
+    undoLast.value = () => {
+      for (const entry of before) assignPicks(entry.p, entry.ids, entry.manual)
+      if (group) group.replyInput = oldReply
+      replyInput.value = oldReply
+    }
+    return true
+  }
+
+  function undoReply() {
+    undoLast.value?.()
+    undoLast.value = null
   }
 
   function togglePhotoSelection(id: string) {
-    const target = photos.value.find((p) => p.id === id)
-    if (target) {
-      target.selected = !target.selected
-    }
+    const p = photos.value.find(item => item.id === id)
+    if (!p) return
+    undoLast.value = null
+    const group = activeGroup.value?.id ?? null
+    setPick(p, group, !(group ? pickedFor(p, group) : isManual(p)))
   }
 
-  function selectScopedPhotos(value: boolean) {
-    const scopeIds = new Set(scopedPhotos.value.map((p) => p.id))
+  function selectScopedPhotos(value?: boolean) {
+    undoLast.value = null
+    const ids = new Set(scopedPhotos.value.map(p => p.id))
+    const group = activeGroup.value?.id ?? null
     for (const p of photos.value) {
-      if (scopeIds.has(p.id)) {
-        p.selected = value
-      }
+      if (ids.has(p.id)) setPick(p, group, value ?? !(group ? pickedFor(p, group) : isManual(p)))
     }
   }
 
   function invertScopedSelection() {
-    const scopeIds = new Set(scopedPhotos.value.map((p) => p.id))
-    for (const p of photos.value) {
-      if (scopeIds.has(p.id)) {
-        p.selected = !p.selected
-      }
-    }
+    selectScopedPhotos()
   }
 
   function clearAll() {
     revokePreviewUrls(photos.value)
     revokeRenderedPages()
     visualSignatureCache.clear()
+    proofs.value = []
+    undoLast.value = null
     photos.value = []
     groups.value = []
     activeGroupId.value = 'all'
     isDemoMode.value = false
     replyInput.value = ''
-    lastParseResult.value = null
     stats.value = {
       totalPhotos: 0,
       pairedJpgAndRaw: 0,
@@ -1147,6 +1244,16 @@ export function useFurSelect() {
     renderedPages,
     replyInput,
     lastParseResult,
+    replyMatches,
+    undoLast,
+    undoReply,
+    scopeFor,
+    issueNumbers,
+    resetNumbers,
+    activeProof,
+    newPhotoCount,
+    requestedCopies,
+    saveFailed,
     creditTemplate,
     creditInfo,
     selectedPhotos,
@@ -1182,6 +1289,7 @@ export function useFurSelect() {
     selectAllPhotos: selectScopedPhotos,
     invertSelection: invertScopedSelection,
     revokeRenderedPages,
+    dispose,
     clearAll,
   }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { sampleArt } from '../sampleArt'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import {
   AlertTriangle,
   Check,
@@ -43,7 +44,7 @@ function loadSavedRef(): FursonaRefData {
 
 const { t, isZh } = useLocale()
 const refData = ref<FursonaRefData>(loadSavedRef())
-const imageSrc = ref<string>('./demo/DSC_8012.jpg')
+const imageSrc = ref(sampleArt())
 const imageElRef = ref<HTMLImageElement | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const jsonInputRef = ref<HTMLInputElement | null>(null)
@@ -58,7 +59,7 @@ const notice = ref('')
 watch(
   refData,
   (val) => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(val))
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(val)) } catch { notice.value = t('无法自动保存，请导出备份', 'Export a backup. Autosave unavailable.') }
   },
   { deep: true },
 )
@@ -220,10 +221,6 @@ async function importJsonBackup(e: Event) {
   input.value = ''
 }
 
-onMounted(() => {
-  void handleRenderAndDownload(false)
-})
-
 onUnmounted(() => {
   if (imageSrc.value.startsWith('blob:')) URL.revokeObjectURL(imageSrc.value)
   if (renderedPreviewUrl.value.startsWith('blob:')) URL.revokeObjectURL(renderedPreviewUrl.value)
@@ -327,6 +324,7 @@ onUnmounted(() => {
             </div>
           </div>
 
+          <p v-if="imageSrc.startsWith('data:')" class="text-xs text-amber-800">{{ t('当前为示意图。设定文件不含原图，请重新选择你的图片后导出。', 'Example art. Reconnect your own image after opening a saved profile.') }}</p>
           <!-- Interactive Canvas Image Stage -->
           <div class="relative rounded-xl overflow-hidden bg-stone-100 border border-stone-200 flex items-center justify-center">
             <div class="relative inline-block max-w-full">

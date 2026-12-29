@@ -1,4 +1,6 @@
 import JSZip from 'jszip'
+import { pickedFor } from './proofing'
+import { safeSegment, uniqueNames } from './outputNames'
 import type { FursuiterGroup, PhotoItem } from '../types'
 
 export type ExportScope = 'all' | 'raw-only' | 'jpg-only'
@@ -114,7 +116,7 @@ export function generatePosixCopyScript(
   selectedPhotos: PhotoItem[],
   options: ScriptExportOptions,
 ): string {
-  const folder = (options.targetFolderName.trim() || 'FurSelect_已选原片').replace(/[/\\]/g, '_')
+  const folder = safeSegment(options.targetFolderName, 'FurSelect_已选原片')
   const targets = collectTargetFilenames(selectedPhotos, options)
 
   const lines: string[] = [
@@ -129,13 +131,22 @@ export function generatePosixCopyScript(
     '',
     'copy_match() {',
     '  local name="$1"',
-    '  local found=0',
+    '  local found=0 match=""',
+    '  local pattern="${name//\\\\/\\\\\\\\}"',
+    '  pattern="${pattern//\\*/\\\\*}"',
+    '  pattern="${pattern//\\?/\\\\?}"',
+    '  pattern="${pattern//\\[/\\\\[}"',
     '  while IFS= read -r -d "" file; do',
-    '    cp -n "$file" "$OUT_DIR/"',
-    '    found=1',
+    '    match="$file"',
+    '    found=$((found + 1))',
+    '  done < <(find . -path "./$OUT_DIR" -prune -o -type f -iname "$pattern" -print0)',
+    '  if [ "$found" -gt 1 ]; then',
+    '    echo "[同名原片，已跳过] $name"',
+    '  elif [ "$found" -eq 1 ]; then',
+    '    if [ -e "$OUT_DIR/${match##*/}" ]; then echo "[已存在] $name"; return; fi',
+    '    cp -n "$match" "$OUT_DIR/"',
     '    COPIED=$((COPIED + 1))',
-    '  done < <(find . -path "./$OUT_DIR" -prune -o -type f -iname "$name" -print0)',
-    '  if [ "$found" -eq 0 ]; then',
+    '  else',
     '    echo "[未找到] $name"',
     '    MISSING=$((MISSING + 1))',
     '  fi',
@@ -163,7 +174,7 @@ export function generatePowerShellCopyScript(
   selectedPhotos: PhotoItem[],
   options: ScriptExportOptions,
 ): string {
-  const folder = (options.targetFolderName.trim() || 'FurSelect_已选原片').replace(/[/\\]/g, '_')
+  const folder = safeSegment(options.targetFolderName, 'FurSelect_已选原片')
   const targets = collectTargetFilenames(selectedPhotos, options)
   const quotedItems = targets.map((t) => `  '${escapePowerShellSingleQuote(t)}'`).join(',\n')
 
@@ -188,8 +199,11 @@ export function generatePowerShellCopyScript(
     'foreach ($Name in $Targets) {',
     '  $Key = $Name.ToLowerInvariant()',
     '  if ($Lookup.ContainsKey($Key)) {',
+    '    if ($Lookup[$Key].Count -ne 1) { Write-Warning ("同名原片，已跳过 " + $Key); continue }',
     '    foreach ($File in $Lookup[$Key]) {',
-    '      Copy-Item -LiteralPath $File.FullName -Destination $OutDir -Force',
+    '      $OutPath = Join-Path $OutDir $File.Name',
+    '      if (Test-Path -LiteralPath $OutPath) { Write-Warning ("已存在 " + $OutPath); continue }',
+    '      [System.IO.File]::Copy($File.FullName, $OutPath, $false)',
     '      $Copied++',
     '    }',
     '  } else {',
@@ -198,7 +212,7 @@ export function generatePowerShellCopyScript(
     '  }',
     '}',
     '',
-    'Write-Host "✅ 挑片完成！已复制到 $OutDir（共复制 $Copied 个文件，未找到 $Missing 个）" -ForegroundColor Green',
+    'Write-Host "✅ 挑片完成！已复制到 ${OutDir} （共复制 $Copied 个文件，未找到 $Missing 个）" -ForegroundColor Green',
   ].join('\n')
 }
 
@@ -246,12 +260,23 @@ export async function copySelectedFilesToLocalDirectory(
   }
 
   const dirHandle = await picker({ mode: 'readwrite' })
+  const names = uniqueNames(files.map(f => f.name))
+  // Fail before writing the first byte if a target exists, including a zero-byte file.
+  for (const name of names) {
+    try {
+      await dirHandle.getFileHandle(name)
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'NotFoundError') continue
+      throw error
+    }
+    throw new Error('目标文件夹已有 ' + name + '，请改选空文件夹。No files copied.')
+  }
   let copiedCount = 0
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i]
     onProgress?.(i, files.length, file.name)
-    const fileHandle = await dirHandle.getFileHandle(file.name, { create: true })
+    const fileHandle = await dirHandle.getFileHandle(names[i], { create: true })
     const writable = await fileHandle.createWritable()
     await file.stream().pipeTo(writable)
     copiedCount++
@@ -269,17 +294,17 @@ export async function zipSelectedOriginals(
   onProgress?: (current: number, total: number) => void,
 ): Promise<Blob> {
   const zip = new JSZip()
+  const names = uniqueNames(files.map(f => f.name))
   for (let i = 0; i < files.length; i++) {
     const file = files[i]
-    zip.file(file.name, file)
+    zip.file(names[i], file)
     onProgress?.(i + 1, files.length)
   }
   return zip.generateAsync({ type: 'blob' })
 }
 
 function sanitizeFolderSegment(name: string): string {
-  const cleaned = name.trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/^\.+/, '')
-  return cleaned || '未命名毛毛'
+  return safeSegment(name, '未命名毛毛')
 }
 
 /**
@@ -305,29 +330,39 @@ export function generateGroupedPosixCopyScript(
     '  local sub="$1"',
     '  local name="$2"',
     '  mkdir -p "$ROOT_DIR/$sub"',
+    '  local match="" found=0',
+    '  local pattern="${name//\\\\/\\\\\\\\}"',
+    '  pattern="${pattern//\\*/\\\\*}"',
+    '  pattern="${pattern//\\?/\\\\?}"',
+    '  pattern="${pattern//\\[/\\\\[}"',
     '  while IFS= read -r -d "" file; do',
-    '    cp -n "$file" "$ROOT_DIR/$sub/"',
-    '    COPIED=$((COPIED + 1))',
-    '  done < <(find . -path "./$ROOT_DIR" -prune -o -type f -iname "$name" -print0)',
+    '    match="$file"',
+    '    found=$((found + 1))',
+    '  done < <(find . -path "./$ROOT_DIR" -prune -o -type f -iname "$pattern" -print0)',
+    '  if [ "$found" -ne 1 ]; then echo "[缺失或同名，已跳过] $name"; return; fi',
+    '  if [ -e "$ROOT_DIR/$sub/${match##*/}" ]; then echo "[已存在] $name"; return; fi',
+    '  cp -n "$match" "$ROOT_DIR/$sub/"',
+    '  COPIED=$((COPIED + 1))',
     '}',
     '',
   ]
 
-  for (const group of groups) {
+  const folders = uniqueNames(groups.map(g => sanitizeFolderSegment(g.name)))
+  for (const [index, group] of groups.entries()) {
     const groupPhotos = photos.filter(
-      (p) => p.groupIds.includes(group.id) && (!options.onlySelected || p.selected),
+      (p) => p.groupIds.includes(group.id) && (!options.onlySelected || pickedFor(p, group.id)),
     )
     if (groupPhotos.length === 0) continue
-    const sub = sanitizeFolderSegment(group.name)
+    const sub = folders[index]
     const targets = collectTargetFilenames(groupPhotos, options)
-    lines.push(`# === ${group.name} (${groupPhotos.length} 张) ===`)
+    lines.push(`# === ${sub} (${groupPhotos.length} 张) ===`)
     for (const name of targets) {
       lines.push(`copy_to_sub '${escapePosixSingleQuote(sub)}' '${escapePosixSingleQuote(name)}'`)
     }
     lines.push('')
   }
 
-  lines.push('echo "✅ 按毛毛分目录挑片完成！已输出至 $ROOT_DIR（共复制 $COPIED 个文件）"')
+  lines.push('echo "✅ 按毛毛分目录挑片完成！已输出至 ${ROOT_DIR} （共复制 $COPIED 个文件）"')
   return lines.join('\n')
 }
 
@@ -342,12 +377,13 @@ export function generateGroupedPowerShellCopyScript(
   const rootFolder = sanitizeFolderSegment(options.targetFolderName || 'FurSelect_按毛毛分组')
   const entries: string[] = []
 
-  for (const group of groups) {
+  const folders = uniqueNames(groups.map(g => sanitizeFolderSegment(g.name)))
+  for (const [index, group] of groups.entries()) {
     const groupPhotos = photos.filter(
-      (p) => p.groupIds.includes(group.id) && (!options.onlySelected || p.selected),
+      (p) => p.groupIds.includes(group.id) && (!options.onlySelected || pickedFor(p, group.id)),
     )
     if (groupPhotos.length === 0) continue
-    const sub = sanitizeFolderSegment(group.name)
+    const sub = folders[index]
     const targets = collectTargetFilenames(groupPhotos, options)
     for (const name of targets) {
       entries.push(
@@ -378,12 +414,15 @@ export function generateGroupedPowerShellCopyScript(
     '  New-Item -ItemType Directory -Force -Path $Dest | Out-Null',
     '  $Key = $Item.Name.ToLowerInvariant()',
     '  if ($Lookup.ContainsKey($Key)) {',
+    '    if ($Lookup[$Key].Count -ne 1) { Write-Warning ("同名原片，已跳过 " + $Key); continue }',
     '    foreach ($File in $Lookup[$Key]) {',
-    '      Copy-Item -LiteralPath $File.FullName -Destination $Dest -Force',
+    '      $OutPath = Join-Path $Dest $File.Name',
+    '      if (Test-Path -LiteralPath $OutPath) { Write-Warning ("已存在 " + $OutPath); continue }',
+    '      [System.IO.File]::Copy($File.FullName, $OutPath, $false)',
     '      $Copied++',
     '    }',
     '  }',
     '}',
-    'Write-Host "✅ 按毛毛分目录挑片完成！已输出至 $RootDir（共复制 $Copied 个文件）" -ForegroundColor Green',
+    'Write-Host "✅ 按毛毛分目录挑片完成！已输出至 ${RootDir} （共复制 $Copied 个文件）" -ForegroundColor Green',
   ].join('\n')
 }

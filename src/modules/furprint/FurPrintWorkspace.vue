@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sampleArt } from '../sampleArt'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   Download,
@@ -22,9 +23,9 @@ const { t, isZh } = useLocale()
 
 const selectedPresetId = ref(FREEBIE_PRESETS[0].id)
 const designs = ref<PrintDesignItem[]>([
-  { id: 'demo-1', name: '极地白狐', src: './demo/DSC_8012.jpg' },
-  { id: 'demo-2', name: '秋日柴狼', src: './demo/DSC_8019.jpg' },
-  { id: 'demo-3', name: '粉白萌兔', src: './demo/DSC_8038.jpg' },
+  { id: 'demo-1', name: '青柠', src: sampleArt(0) },
+  { id: 'demo-2', name: '橘子', src: sampleArt(1) },
+  { id: 'demo-3', name: '桃心', src: sampleArt(2) },
 ])
 
 const showCropMarks = ref(true)
@@ -49,6 +50,13 @@ const activeLayout = computed(() =>
   computeA4Layout(activePreset.value, { mirrorForBackSide: mirrorForBackSide.value }),
 )
 
+function selectPreset(id: string) {
+  if (selectedPresetId.value === id) return
+  selectedPresetId.value = id
+  // FurDex exports the final card face, without artwork beyond its trim.
+  if (id === 'furdex-63x88') imageFit.value = 'contain'
+}
+
 function handleUploadDesigns(e: Event) {
   const input = e.target as HTMLInputElement
   if (!input.files || input.files.length === 0) return
@@ -71,14 +79,25 @@ function removeDesign(id: string) {
 }
 
 function loadDemoMix() {
+  for (const d of designs.value) if (d.src.startsWith('blob:')) URL.revokeObjectURL(d.src)
   designs.value = [
-    { id: 'demo-1', name: '极地白狐', src: './demo/DSC_8012.jpg' },
-    { id: 'demo-2', name: '秋日柴狼', src: './demo/DSC_8019.jpg' },
-    { id: 'demo-3', name: '粉白萌兔', src: './demo/DSC_8038.jpg' },
+    { id: 'demo-1', name: '青柠', src: sampleArt(0) },
+    { id: 'demo-2', name: '橘子', src: sampleArt(1) },
+    { id: 'demo-3', name: '桃心', src: sampleArt(2) },
   ]
 }
 
+let timer: ReturnType<typeof setTimeout> | undefined
+let revision = 0
 async function renderPreviewSheet() {
+  const current = ++revision
+  if (!designs.value.length) {
+    if (previewUrl.value.startsWith('blob:')) URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = ''
+    previewMeta.value = ''
+    isRendering.value = false
+    return
+  }
   isRendering.value = true
   try {
     if (previewUrl.value.startsWith('blob:')) URL.revokeObjectURL(previewUrl.value)
@@ -95,10 +114,14 @@ async function renderPreviewSheet() {
       cardNameOverlay: cardNameOverlay.value,
       cardHandleOverlay: cardHandleOverlay.value,
     })
+    if (current !== revision) {
+      URL.revokeObjectURL(res.dataUrl)
+      return
+    }
     previewUrl.value = res.dataUrl
     previewMeta.value = `A4 (${res.layout.pageWidthMm}×${res.layout.pageHeightMm}mm) · ${res.layout.cols}×${res.layout.rows} = ${res.layout.totalSlots} 枚`
   } finally {
-    isRendering.value = false
+    if (current === revision) isRendering.value = false
   }
 }
 
@@ -185,7 +208,8 @@ watch(
     cardHandleOverlay,
   ],
   () => {
-    void renderPreviewSheet()
+    clearTimeout(timer)
+    timer = setTimeout(() => { void renderPreviewSheet() }, 180)
   },
   { deep: true },
 )
@@ -195,6 +219,8 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  revision++
+  clearTimeout(timer)
   if (previewUrl.value.startsWith('blob:')) URL.revokeObjectURL(previewUrl.value)
   for (const d of designs.value) {
     if (d.src.startsWith('blob:')) URL.revokeObjectURL(d.src)
@@ -221,7 +247,7 @@ onUnmounted(() => {
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          :disabled="isRendering"
+          :disabled="isRendering || !designs.length"
           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
           @click="handlePrintOrSavePdf"
         >
@@ -230,7 +256,7 @@ onUnmounted(() => {
         </button>
         <button
           type="button"
-          :disabled="isRendering"
+          :disabled="isRendering || !designs.length"
           class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer disabled:opacity-50"
           @click="handleExport300DpiPng"
         >
@@ -260,7 +286,7 @@ onUnmounted(() => {
                   ? 'border-amber-500 bg-amber-50/70 ring-1 ring-amber-500/30'
                   : 'border-stone-200 hover:bg-stone-50'
               "
-              @click="selectedPresetId = preset.id"
+              @click="selectPreset(preset.id)"
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="text-sm font-bold text-stone-900">

@@ -45,6 +45,9 @@ export interface FursuiterGroup {
   color: string
   status: FursuiterStatus
   contacts: SocialContact[]
+  /** Local field note. A short code is public and never a download credential. */
+  fieldCode?: string
+  permission?: 'ask' | 'private' | 'public'
   /** Representative photo ID used in "Find This Fursuiter" collages */
   coverPhotoId?: string
   /** Per-fursuiter selection reply text */
@@ -72,7 +75,23 @@ export interface FileEntryLike {
   file?: File
 }
 
-export interface PhotoItem {
+/** A published sheet keeps its old slots even when a photo leaves the group. */
+export interface ProofSheet {
+  scope: string
+  prefix: string
+  minDigits: number
+  local: boolean
+  rows: [tag: string, index: number, code: string][]
+}
+
+export interface SelectionState {
+  /** Missing on legacy projects. Never attribute an old group shot by guessing. */
+  pickedBy?: string[]
+  manualPick?: boolean
+  proofTag?: string
+}
+
+export interface PhotoItem extends SelectionState {
   /** Stable unique ID */
   id: string
   /** 1-based global sequence index */
@@ -216,7 +235,8 @@ export interface FurSelectSessionSnapshot {
   sortMode: SortMode
   numbering: NumberingOptions
   groups: FursuiterGroup[]
-  photos: Array<{
+  proofs?: ProofSheet[]
+  photos: Array<SelectionState & {
     stem: string
     directory: string
     jpgName?: string

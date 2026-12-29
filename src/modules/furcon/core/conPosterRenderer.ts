@@ -86,7 +86,7 @@ export function renderConSchedulePoster(
   // Top-left date & city pill
   const cityDateText =
     [profile.city.trim(), profile.dateRange.trim()].filter(Boolean).join(' · ') ||
-    (isZh ? '2026 兽聚行程' : '2026 Furry Con')
+    (isZh ? '兽聚行程' : 'Furry Con')
   const topPillText = `🗓️ ${cityDateText}`
   ctx.font = `700 20px ${FONT_SANS}`
   const topPillW = Math.min(540, Math.max(180, ctx.measureText(topPillText).width + 38))

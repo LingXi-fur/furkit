@@ -16,6 +16,8 @@ export interface DeliverySummary {
   progressPct: number
 }
 
+import { pickedFor, recipients } from './proofing'
+
 const PLATFORM_LABELS: Record<SocialPlatform, string> = {
   qq: 'QQ',
   xhs: '小红书',
@@ -46,7 +48,7 @@ export function buildDeliverySummary(
 ): DeliverySummary {
   const rows: DeliveryRow[] = groups.map((group) => {
     const matched = photos.filter((p) => p.groupIds.includes(group.id))
-    const selectedCount = matched.filter((p) => p.selected).length
+    const selectedCount = matched.filter((p) => pickedFor(p, group.id)).length
     return {
       group,
       photoCount: matched.length,
@@ -84,7 +86,7 @@ export function buildReturnPhotoDm(
       ev
         ? `Here are the ${photoCount} fursuit photo(s) I took of you at ${ev}!`
         : `Here are the ${photoCount} fursuit photo(s) I took of you!`,
-      'Feel free to repost on social media! If you credit me, you can tag:',
+      'Please check with everyone pictured before reposting. Credits:',
       [
         `Fursuiter: ${name}`,
         group.maker.trim() ? `Maker: ${group.maker.trim()}` : '',
@@ -101,7 +103,7 @@ export function buildReturnPhotoDm(
     ev
       ? `这里是在【${ev}】给你拍的 ${photoCount} 张毛片返图，请查收～`
       : `这里有给你拍的 ${photoCount} 张毛片返图，请查收～`,
-    '照片欢迎随意发社媒展示！如需附署名可以直接复制下面这行：',
+    '发动态前请和所有出镜者确认。需要署名时可以复制下面这行。',
     [
       `🐾 出镜：${name}`,
       group.maker.trim() ? `🧵 装师：${group.maker.trim()}` : '',
@@ -114,11 +116,36 @@ export function buildReturnPhotoDm(
 }
 
 function escapeCsvCell(text: string): string {
-  const clean = text.replace(/\r?\n/g, ' ')
+  const flat = text.replace(/[\r\n\t]+/g, ' ')
+  const clean = /^\s*[=+\-@]/.test(flat) ? "'" + flat : flat
   if (/[",]/.test(clean)) {
     return `"${clean.replace(/"/g, '""')}"`
   }
   return clean
+}
+
+/** The most restrictive note on a group shot applies to every copy. */
+export function permissionFor(p: PhotoItem, groups: Map<string, FursuiterGroup>) {
+  const notes = p.groupIds.map(id => groups.get(id)?.permission)
+  if (notes.includes('private')) return 'private'
+  return notes.length && notes.every(v => v === 'public') ? 'public' : 'ask'
+}
+
+export function buildPickListCsv(groups: FursuiterGroup[], photos: PhotoItem[]): string {
+  const lookup = new Map(groups.map(g => [g.id, g]))
+  const labels = { ask: '待确认', private: '仅私发', public: '已记录可公开' }
+  const rows = [['现场码', '返给谁', '文件夹', '原文件', '合照人数', '发布备注', '返图状态']]
+  for (const p of photos) {
+    if (!p.selected) continue
+    const to = recipients(p)
+    const label = labels[permissionFor(p, lookup)]
+    for (const id of to.length ? to : ['']) {
+      const g = lookup.get(id)
+      rows.push([g?.fieldCode ?? '', g?.name ?? '摄影师自选 · 未指派', p.directory,
+        p.jpgName || p.rawNames[0] || p.stem, String(p.groupIds.length), label, g ? STATUS_ZH[g.status] : '待核对'])
+    }
+  }
+  return '\uFEFF' + rows.map(row => row.map(escapeCsvCell).join(',')).join('\r\n')
 }
 
 const STATUS_ZH: Record<FursuiterStatus, string> = {

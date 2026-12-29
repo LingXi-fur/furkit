@@ -117,4 +117,42 @@ describe('grouping (毛毛分组、时间间隔预分簇与会话持久化)', ()
     expect(updatedPhotos[0].selected).toBe(true)
     expect(updatedPhotos[1].groupIds).toEqual([])
   })
+
+  it('never guesses a moved file when two cameras shared the same name', () => {
+    const first = { ...makePhoto('a', 1, 1, ['a']), directory: 'Cam-A', selected: true }
+    const second = { ...makePhoto('b', 1, 2, ['b']), directory: 'Cam-B' }
+    const moved = { ...makePhoto('new', 1, 3), directory: 'Moved' }
+    const same = { ...moved, directory: 'cam-a' }
+    const saved = buildSessionSnapshot({
+      photos: [first, second], eventName: '', photographer: '', groups: [],
+      sortMode: 'name-asc', numbering: { prefix: '', minDigits: 2, startAt: 1 },
+    })
+    for (const photos of [saved.photos, [...saved.photos].reverse()]) {
+      const { matchedCount, updatedPhotos } = reconcileSnapshotWithPhotos([moved, same], {
+        ...saved, photos,
+      })
+      expect(matchedCount).toBe(1)
+      expect(updatedPhotos[0].groupIds).toEqual([])
+      expect(updatedPhotos[0].selected).toBe(false)
+      expect(updatedPhotos[1].groupIds).toEqual(['a'])
+      expect(updatedPhotos[1].selected).toBe(true)
+    }
+  })
+
+  it('uses a unique moved stem once, never copying a single saved selection to two live files', () => {
+    const original = { ...makePhoto('a', 1, 1, ['a']), directory: 'cam-A', selected: true }
+    const moved = { ...makePhoto('new', 1, 2), directory: 'cam-B' }
+    const saved = buildSessionSnapshot({
+      photos: [original], eventName: '', photographer: '', groups: [],
+      sortMode: 'name-asc', numbering: { prefix: '', minDigits: 2, startAt: 1 },
+    })
+    expect(reconcileSnapshotWithPhotos([moved], saved).matchedCount).toBe(1)
+    const extra = { ...moved, id: 'extra', directory: 'cam-C' }
+    expect(reconcileSnapshotWithPhotos([moved, extra], saved).matchedCount).toBe(0)
+    const same = { ...moved, directory: 'cam-a' }
+    expect(reconcileSnapshotWithPhotos([same, extra], saved).matchedCount).toBe(1)
+    expect(reconcileSnapshotWithPhotos([same, { ...same, id: 'copy' }], saved).matchedCount).toBe(0)
+    const bad = { ...saved, photos: [...saved.photos, ...saved.photos] }
+    expect(reconcileSnapshotWithPhotos([same], bad).matchedCount).toBe(0)
+  })
 })

@@ -37,6 +37,7 @@ export interface ConBudgetSummary {
 }
 
 export interface ConEventProfile {
+  startDate?: string
   conName: string
   dateRange: string
   city: string
@@ -367,14 +368,14 @@ export function buildScheduleShareText(
 }
 
 export function createDefaultConProfile(): ConEventProfile {
-  const first = CON_PRESETS[0]
   return {
-    conName: first.conName,
-    dateRange: first.dateRange,
-    city: first.city,
-    ownerName: '@白茶狐',
-    fursuitName: '白茶（雪狐半装）',
-    contactHint: '抓毛/约拍/换无料请滴滴 QQ 或小红书 @白茶狐',
+    conName: '',
+    startDate: '',
+    dateRange: '',
+    city: '',
+    ownerName: '',
+    fursuitName: '',
+    contactHint: '',
     showOpenSlotsBadge: true,
   }
 }
@@ -540,6 +541,7 @@ export function parseFurConBackupJson(raw: string): FurConBackupPayload | null {
     const defaultProfile = createDefaultConProfile()
     const p = parsed.profile as Partial<ConEventProfile>
     const profile: ConEventProfile = {
+      startDate: typeof p.startDate === 'string' ? p.startDate : '',
       conName: typeof p.conName === 'string' ? p.conName : defaultProfile.conName,
       dateRange: typeof p.dateRange === 'string' ? p.dateRange : defaultProfile.dateRange,
       city: typeof p.city === 'string' ? p.city : defaultProfile.city,

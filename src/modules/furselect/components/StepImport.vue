@@ -26,6 +26,7 @@ import {
   type FurSelectStore,
 } from '../composables/useFurSelect'
 import { getInclusiveIdRange } from '../core/grouping'
+import FieldRoster from './FieldRoster.vue'
 import AutoGroupModal from './AutoGroupModal.vue'
 import type { PhotoItem } from '../types'
 import { useLocale } from '../../../i18n'
@@ -137,6 +138,12 @@ function handleAssignBatchToGroup(groupId: string) {
   clearBatchPick()
 }
 
+function addFieldTag(id: string) {
+  props.store.assignPhotosToGroup([...batchPickedIds.value], id, 'add')
+  showNotice(t('已添加短码分组，合照中其他人的标签已保留', 'Tagged without changing existing groups'))
+  clearBatchPick()
+}
+
 function handleCreateGroupAndAssign() {
   const ids = Array.from(batchPickedIds.value)
   const group = props.store.createGroup({
@@ -201,6 +208,7 @@ async function handleImportSessionFile(e: Event) {
   const file = input.files?.[0]
   if (!file) return
   try {
+    if (file.size > 24 * 1024 * 1024) throw new Error(t('工程过大，请检查是否选对文件', 'Project too large'))
     const text = await file.text()
     const res = props.store.importSessionJson(text)
     showNotice(
@@ -257,7 +265,7 @@ function handleRestoreSavedSession() {
 
     <!-- Auto-saved Session Recovery Banner (when empty) -->
     <div
-      v-if="!store.hasPhotos.value && store.savedSession.value"
+      v-if="!store.hasPhotos.value && !store.groups.value.length && store.savedSession.value"
       class="rounded-2xl bg-amber-50/90 border border-amber-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
     >
       <div class="flex items-center gap-2.5 text-xs sm:text-sm text-amber-950">
@@ -279,6 +287,8 @@ function handleRestoreSavedSession() {
         {{ t('恢复上次分组工程', 'Restore Last Session') }}
       </button>
     </div>
+
+    <FieldRoster v-if="!store.isDemoMode.value" :store="store" :batch-count="batchCount" @assign="addFieldTag" />
 
     <!-- Dropzone Card (Full size when empty, compact bar once photos are imported) -->
     <div
@@ -585,6 +595,7 @@ function handleRestoreSavedSession() {
             @click="handleAssignBatchToGroup(g.id)"
           >
             <span class="w-2 h-2 rounded-full" :style="{ backgroundColor: g.color }" />
+            <span v-if="g.fieldCode && g.fieldCode !== g.name" class="font-mono text-emerald-800">{{ g.fieldCode }}</span>
             {{ g.name }}
           </button>
 

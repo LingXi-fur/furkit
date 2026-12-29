@@ -8,7 +8,7 @@
 
 [![Live Demo](https://img.shields.io/badge/🌐_在线直接使用-lingxi--fur.github.io%2Ffurkit-f59e0b?style=for-the-badge)](https://lingxi-fur.github.io/furkit/)
 [![GitHub Release](https://img.shields.io/github/v/release/LingXi-fur/furkit?style=for-the-badge&color=059669)](https://github.com/LingXi-fur/furkit/releases)
-[![Unit Tests](https://img.shields.io/badge/Tests-84_Passed-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#%E6%9C%AC%E5%9C%B0%E5%BC%80%E5%8F%91%E4%B8%8E%E6%B5%8B%E8%AF%95)
+[![Unit Tests](https://img.shields.io/badge/Tests-Vitest-10b981?style=for-the-badge&logo=vitest&logoColor=white)](#%E6%9C%AC%E5%9C%B0%E5%BC%80%E5%8F%91%E4%B8%8E%E6%B5%8B%E8%AF%95)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](./LICENSE)
 
 [![Vue 3](https://img.shields.io/badge/Vue-3.5-42b883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
@@ -27,6 +27,16 @@
   <img src="./docs/screenshots/01-home.jpg" alt="FurKit 毛毛工具箱主页" width="920" />
 </p>
 
+## v1.6 现场拍摄到交付
+
+1. 在[毛选片](https://lingxi-fur.github.io/furkit/#furselect)打开「现场码牌」，每组开拍前拍下四位短码。对方可以记下短码，私信联系摄影师。可选的联络二维码只在当前步骤临时显示。
+2. 手机导出现场名单，在电脑导入。名单只记录称呼、短码和公开意愿。框选照片后按码加组，合照可以标记多人。短码不能验证身份，交付前请另行核对。
+3. 生成选片图后编号会锁定。更改排序不会重排旧编号。新增照片需要再次生成，重编号前先收齐旧回复。选择名字后粘贴回复，对照文件名确认、追加或撤销。
+4. 导出时可按人核对，合照只修一次。逐张核对单不含联系方式。完整工程和返图进度表可能含个人信息，建议私存。旧工程里归属不明的合照保留在摄影师自选。
+5. 公开寻人拼图仅收录所有已标记者都同意公开的照片。请另外检查路人和画面里的个人信息。仅靠文件名筛选无法区分两台相机的同名文件，复制脚本遇到歧义会跳过并提示。
+
+[兽聚日程](https://lingxi-fur.github.io/furkit/#furcon)支持冲突检查、修改时间和导出本地时间日历。公开文案和海报跟随当前筛选，默认不列搭子姓名。用 [FurPrint](https://lingxi-fur.github.io/furkit/#furprint) 可将 63×88 mm 的 FurDex 卡面排到 A4，按 100% 比例先试印一张。
+
 ## 🚀 12 大工具直达（按身份筛选 / `⌘K` 全局直达 · 手机可添加至主屏幕离线运行）
 
 | 工具 | 解决什么兽圈痛点 | 直达链接 |
@@ -35,7 +45,7 @@
 | **🖼️ 画框防盗工坊 `FurFrame`** | 发返图/设图怕没署名、被盗设、被喂 AI 或泄露定位：自动读取相机 EXIF 生成徕卡白边/暗房黑边/拍立得画框，支持全图防盗水印、轻度防 AI 像素扰动、批量 ZIP 导出与 100% 自动剥离 GPS/EXIF 隐私信息 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furframe) |
 | **📋 约拍/约稿排单 `FurComm`** | 接单总被问进度 & 怕约拍/约稿被鸽：纯本地排单看板、一键生成隐私打码 `1080px` 排单进度公示长图 PNG、智能计算加急/商用报价，并一键生成可复制的防鸽约单确认函 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furcomm) |
 | **🪪 毛毛电子名片 `FurCard`** | 展后返图找不到账号 & 怕现场被突袭拍头：30 秒生成竖版「手机锁屏返图认领卡」或横版 PVC 实体挂牌，带社媒矩阵、二维码、绿/黄/红互动偏好红绿灯与一键返图认领文案 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furcard) |
-| **🗓️ 兽聚日程与预算 `FurCon`** | 参展档期混乱 & 拼房算不清账：内置 2026 国内主流兽聚预设、一键导出带「✨可约拍/可抓」标记的 `1080px` 档期长图 PNG，配套酒店拼房 AA 与参展总预算计算器 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furcon) |
+| **🗓️ 兽聚日程与预算 `FurCon`** | 参展档期混乱 & 拼房算不清账：自选活动日期、查重叠、导出日历、一键导出带「✨可约拍/可抓」标记的 `1080px` 档期长图 PNG，配套酒店拼房 AA 与参展总预算计算器 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furcon) |
 | **🧵 毛料色号配对 `FurPalette`** | 做毛/约装不知道设图颜色该买哪种人造毛：点图吸色/自动提取主色，用 CIE Lab 感知色差匹配 42 种常见人造毛料色号、做毛装对比度体检并导出 `1600px` 装师采购色卡 PNG | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furpalette) |
 | **🎨 兽设说明书 `FurRef`** | 约稿设图散落：点图精准吸色 + 自动色板、插图钉标注异瞳与左右不对称红点提醒、导出 `2400px` 画师直用高清约稿说明图与文字单 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#furref) |
 | **🐺 毛爪大字板 `PawTalk`** | 戴毛头难说话、戴爪子难打字：超大防误触按钮、中/英/日三语全屏巨幅显示、语音播报、自定义短语与全屏电子兽名牌 | [**立即打开 →**](https://lingxi-fur.github.io/furkit/#pawtalk) |
@@ -71,7 +81,7 @@
 ## 🔒 隐私与离线承诺
 
 - **100% 浏览器本地处理**：所有设图、拍摄原片（包括 Nikon `.NEF`、Sony `.ARW`、Canon `.CR2/.CR3`、Fujifilm `.RAF`、`.DNG`、`.RW2`、`.ORF`）、通讯录与保养记录**完全在你的本地设备内存中运行或保存在浏览器 `localStorage`，绝不上传至任何服务器**。
-- **PWA 展馆离线可用**：已注册 Service Worker 离线缓存并按模块路由懒加载（首屏核心仅 **41 kB gzip**），手机打开 https://lingxi-fur.github.io/furkit/ 点击「添加到主屏幕」，进无信号场馆也能离线打开毛爪大字板与出毛清单！
+- **展馆离线包** 在联网时打开[首页](https://lingxi-fur.github.io/furkit/)，点「准备离线包」并等到「离线包已就绪」。断网刷新试用。离线包包括工具代码和样式，示例照片需另行联网加载。浏览器可能清理存储，出发前请另存重要工程。
 
 ---
 
@@ -90,7 +100,7 @@ npm install
 # 启动本地开发服务器
 npm run dev
 
-# 运行全部 19 组单元测试（84 个用例）
+# 运行全部单元测试
 npm test
 
 # 类型检查 + 生产构建

@@ -33,6 +33,7 @@ import {
 } from '../core/xmpBuilder'
 import {
   buildDeliverySummary,
+  buildPickListCsv,
   buildDeliveryTrackerCsv,
   buildReturnPhotoDm,
   nextFursuiterStatus,
@@ -48,7 +49,7 @@ const props = defineProps<{
 const { t, isZh } = useLocale()
 
 const exportTab = ref<'lightroom' | 'script' | 'folder' | 'zip'>('lightroom')
-const targetFilterMode = ref<'selected' | 'all-in-scope'>('all-in-scope')
+const targetFilterMode = ref<'selected' | 'all-in-scope'>(props.store.selectedCount.value ? 'selected' : 'all-in-scope')
 const scriptOs = ref<'posix' | 'powershell'>('posix')
 const groupIntoSubfolders = ref(true)
 const exportScope = ref<ExportScope>('all')
@@ -59,7 +60,7 @@ const targetFolderName = ref('FurSelect_按毛毛分组')
 const xmpRating = ref(5)
 const xmpLabel = ref<LightroomColorLabel>('Green')
 const xmpIncludeGroupKeywords = ref(true)
-const xmpMode = ref<'all-grouped' | 'selected-only'>('all-grouped')
+const xmpMode = ref<'all-grouped' | 'selected-only'>(props.store.selectedCount.value ? 'selected-only' : 'all-grouped')
 
 const COMMON_RAW_EXTS = ['NEF', 'ARW', 'CR3', 'CR2', 'RAF', 'DNG', 'RW2', 'ORF']
 const extraRawExts = ref<string[]>([])
@@ -102,7 +103,7 @@ async function copyReturnDm(groupId: string) {
   if (!row) return
   const text = buildReturnPhotoDm(
     row.group,
-    row.photoCount,
+    row.selectedCount || row.photoCount,
     props.store.creditInfo.eventName,
     props.store.creditInfo.photographer,
     isZh.value,
@@ -124,8 +125,8 @@ function cycleGroupStatus(groupId: string) {
   props.store.updateGroup(groupId, { status: nextFursuiterStatus(g.status) })
 }
 
-function downloadDeliveryCsv() {
-  const csv = buildDeliveryTrackerCsv(
+function downloadDeliveryCsv(picks = false) {
+  const csv = picks ? buildPickListCsv(props.store.groups.value, props.store.photos.value) : buildDeliveryTrackerCsv(
     deliverySummary.value.rows,
     props.store.creditInfo.eventName,
   )
@@ -133,7 +134,7 @@ function downloadDeliveryCsv() {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `${props.store.creditInfo.eventName || 'FurSelect'}_返图进度表.csv`
+  a.download = `${props.store.creditInfo.eventName || 'FurSelect'}_${picks ? '逐张返图核对' : '返图进度表'}.csv`
   a.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 1200)
 }
@@ -203,8 +204,8 @@ async function handleExportXmpZip() {
   isExporting.value = true
   try {
     const { blob, count } = await zipLightroomXmpSidecars(
-      props.store.photos.value,
-      props.store.groups.value,
+      props.store.scopedPhotos.value,
+      props.store.activeGroup.value ? [props.store.activeGroup.value] : props.store.groups.value,
       {
         selectedRating: xmpRating.value,
         selectedLabel: xmpLabel.value,
@@ -226,6 +227,8 @@ async function handleExportXmpZip() {
       `已生成 ${count} 个 Lightroom .XMP 侧车文件！解压放到原片目录，在 LR 中全选按「元数据 → 从文件读取元数据」即可看到全部毛毛关键词与星标。`,
       `Exported ${count} Lightroom .XMP sidecar(s)! Unzip beside RAWs and run Metadata -> Read Metadata from Files in LR.`,
     )
+  } catch (err) {
+    exportError.value = err instanceof Error ? err.message : t('导出未完成', 'Could not export')
   } finally {
     isExporting.value = false
   }
@@ -252,9 +255,8 @@ async function handleCopyToFolder() {
       `Copied ${res.copiedCount} file(s) to "${res.folderName}"!`,
     )
   } catch (err) {
-    if (!(err instanceof DOMException && err.name === 'AbortError')) {
-      exportError.value = err instanceof Error ? err.message : t('导出失败', 'Export failed')
-    }
+    if (err instanceof DOMException && err.name === 'AbortError') return
+    exportError.value = err instanceof Error ? err.message : t('导出未完成', 'Could not export')
   } finally {
     isExporting.value = false
     exportProgress.value = ''
@@ -276,6 +278,8 @@ async function handleDownloadZip() {
     })
     downloadBlob(zipBlob, `${targetFolderName.value || 'FurSelect'}_${files.length}files.zip`)
     exportNotice.value = t(`已打包下载 ${files.length} 个文件！`, `Downloaded ZIP (${files.length} files)!`)
+  } catch (err) {
+    exportError.value = err instanceof Error ? err.message : t('导出未完成', 'Could not export')
   } finally {
     isExporting.value = false
     exportProgress.value = ''
@@ -671,13 +675,20 @@ async function handleDownloadZip() {
         <button
           type="button"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer"
-          @click="downloadDeliveryCsv"
+          @click="downloadDeliveryCsv()"
         >
           <Download class="w-3.5 h-3.5" />
           {{ t('导出返图追踪表 (.csv)', 'Export Tracker (.csv)') }}
         </button>
       </div>
 
+      <div class="flex flex-wrap items-center gap-3 text-xs text-stone-700">
+        <button type="button" :disabled="!store.selectedCount.value" @click="downloadDeliveryCsv(true)"
+          class="rounded-xl bg-emerald-700 px-3 py-3 font-bold text-white cursor-pointer disabled:opacity-40">
+          {{ t('下载逐张返图核对单', 'Download delivery checklist') }}
+        </button>
+        <span>{{ t(`${store.selectedCount.value} 张待修 · ${store.requestedCopies.value} 份按人返图，核对单不含联系方式`, `${store.selectedCount.value} edits · ${store.requestedCopies.value} requests. No contacts in the checklist.`) }}</span>
+      </div>
       <div class="h-2 rounded-full bg-stone-100 overflow-hidden">
         <div
           class="h-full rounded-full bg-emerald-500 transition-all duration-300"
@@ -696,7 +707,7 @@ async function handleDownloadZip() {
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-extrabold text-stone-900">{{ row.group.name }}</span>
-                <span class="font-mono text-[11px] text-stone-500">{{ row.photoCount }}P</span>
+                <span class="font-mono text-[11px] text-stone-500">{{ t('已选 ', 'Picks ') }}{{ row.selectedCount }}/{{ row.photoCount }}</span>
                 <span v-if="row.group.maker" class="text-[11px] text-stone-400">· {{ row.group.maker }}</span>
               </div>
               <p class="text-[11px] text-stone-500 truncate">

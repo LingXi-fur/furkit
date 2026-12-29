@@ -25,6 +25,7 @@ import {
   SwatchBook,
   Zap,
 } from 'lucide-vue-next'
+import OfflinePack from './OfflinePack.vue'
 import { computed, ref } from 'vue'
 import type { AppView } from './AppHeader.vue'
 import { GITHUB_DISCUSSIONS_URL, GITHUB_REPO_URL } from '../config/community'
@@ -286,7 +287,7 @@ const ecosystemLinks = [
       {
         name: '🌐 LingXi 开源总站 & 统一许愿中心',
         url: 'https://lingxi-fur.github.io/',
-        descZh: '一站直达全部 8 大免费开源 Furry 网站，免登录即可生成反馈单与新功能许愿',
+        descZh: '一站直达各个免费开源 Furry 网站，免登录即可生成反馈单与新功能许愿',
         descEn: 'Unified portal & feedback hub for all 8 free open-source Furry web apps',
       },
     ],
@@ -357,7 +358,7 @@ const ecosystemLinks = [
         <div class="lg:col-span-7 space-y-5">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
             <Sparkles class="w-3.5 h-3.5" />
-            {{ t('FurKit v1.4 · 12 合 1 本地工具箱 + 生态导航 · 离线可用', 'FurKit v1.4 · 12-in-1 Local Toolbox + Furry Hub · Offline PWA') }}
+            {{ t('FurKit v1.6 · 12 合 1 本地工具箱', 'FurKit v1.6 · 12 local tools') }}
           </div>
 
           <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.14]">
@@ -401,6 +402,8 @@ const ecosystemLinks = [
             </button>
           </div>
 
+          <OfflinePack />
+
           <div class="grid grid-cols-3 gap-3 pt-3 max-w-lg text-xs text-zinc-400">
             <div class="flex items-center gap-1.5">
               <Lock class="w-4 h-4 text-emerald-400 shrink-0" />
@@ -408,7 +411,7 @@ const ecosystemLinks = [
             </div>
             <div class="flex items-center gap-1.5">
               <Zap class="w-4 h-4 text-amber-400 shrink-0" />
-              <span>{{ t('PWA 展馆离线可用', 'Offline Con PWA') }}</span>
+              <span>{{ t('支持离线包', 'Offline pack') }}</span>
             </div>
             <div class="flex items-center gap-1.5">
               <Heart class="w-4 h-4 text-rose-400 shrink-0" />
@@ -472,7 +475,7 @@ const ecosystemLinks = [
           <p class="text-sm text-stone-600 mt-1">
             {{
               t(
-                '按身份一键筛选你最常用的工具，或按 ⌘K / Ctrl+K 全局搜索直达；永久免费、免登录、离线可用！',
+                '按身份一键筛选你最常用的工具，或按 ⌘K / Ctrl+K 全局搜索直达；无需登录，下载离线包后可断网使用。',
                 'Filter by role or press ⌘K / Ctrl+K to jump straight to any tool — free forever, offline PWA!',
               )
             }}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sampleArt } from '../sampleArt'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   Crop,
@@ -213,7 +214,7 @@ function handleExportAvatar() {
 }
 
 onMounted(() => {
-  loadDemoAvatar()
+  loadImageSrc(sampleArt(), 'example')
 })
 
 onUnmounted(() => {

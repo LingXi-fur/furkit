@@ -17,7 +17,7 @@ const generatedText = computed(() =>
   buildCreditText(
     {
       ...props.store.creditInfo,
-      selectedCount: includeSelectedCount.value ? props.store.selectedCount.value : undefined,
+      selectedCount: includeSelectedCount.value ? props.store.scopedSelectedCount.value : undefined,
     },
     props.store.creditTemplate.value,
   ),
@@ -198,7 +198,7 @@ async function handleCopyCredit() {
 
       <label class="inline-flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
         <input v-model="includeSelectedCount" type="checkbox" class="rounded accent-amber-600" />
-        {{ t(`附带本次已选张数（当前 ${store.selectedCount.value} 张）`, `Include selected count (${store.selectedCount.value})`) }}
+        {{ t(`附带本次已选张数（当前 ${store.scopedSelectedCount.value} 张）`, `Include selected count (${store.scopedSelectedCount.value})`) }}
       </label>
     </div>
 

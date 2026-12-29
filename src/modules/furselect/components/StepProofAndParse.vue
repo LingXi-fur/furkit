@@ -12,6 +12,7 @@ import {
   ZoomIn,
 } from 'lucide-vue-next'
 import StepPreviewExport from './StepPreviewExport.vue'
+import { isManual, recipients } from '../core/proofing'
 import { DEMO_SAMPLE_REPLY_EN, DEMO_SAMPLE_REPLY_ZH } from '../demoData'
 import type { FurSelectStore } from '../composables/useFurSelect'
 import type { PhotoItem } from '../types'
@@ -39,7 +40,13 @@ const filteredScopedPhotos = computed(() => {
 
 function handleUseDemoReply() {
   const sample = isZh.value ? DEMO_SAMPLE_REPLY_ZH : DEMO_SAMPLE_REPLY_EN
-  props.store.applyParsedReply(sample)
+  props.store.replyInput.value = sample
+}
+
+function requestRenumber() {
+  if (window.confirm(t('重新编号后，旧选片表的回复可能指向其他照片。请先收齐回复或重新发图。确认重新编号？', 'Old replies may point to different photos. Renumber and resend the proof sheet?'))) {
+    props.store.resetNumbers()
+  }
 }
 </script>
 
@@ -77,7 +84,7 @@ function handleUseDemoReply() {
         </div>
 
         <label
-          v-if="store.activeGroup.value"
+          v-if="store.activeGroup.value && !store.activeProof.value"
           class="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 cursor-pointer"
         >
           <input
@@ -88,6 +95,14 @@ function handleUseDemoReply() {
           />
           {{ t('该毛毛独立从 01 编号', 'Number 01..N per fursuiter') }}
         </label>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 rounded-xl bg-stone-50 p-3 text-xs leading-relaxed text-stone-700">
+        <strong>{{ t(`去重后 ${store.selectedCount.value} 张待修 · 按人返图 ${store.requestedCopies.value} 份`, `${store.selectedCount.value} unique edits · ${store.requestedCopies.value} requested copies`) }}</strong>
+        <span v-if="!store.activeGroup.value">{{ t('这里显示所有人的并集，勾选只改摄影师自选。请先点上方名字再录入个人回复。', 'This view combines all picks. Edits here only affect personal picks. Choose a name for individual replies.') }}</span>
+        <span v-if="store.activeProof.value" class="text-emerald-800">{{ t('编号已锁定，重排不会串号', 'Issued numbers are locked across sorts') }}</span>
+        <span v-if="store.newPhotoCount.value" class="text-amber-800">{{ t(`另有 ${store.newPhotoCount.value} 张新照片。重新生成选片图后才纳入回复解析。`, `Regenerate the sheet to include ${store.newPhotoCount.value} new frames in replies.`) }}</span>
+        <button v-if="store.activeProof.value" type="button" class="ml-auto underline underline-offset-4 cursor-pointer" @click="requestRenumber">{{ t('重新编号', 'Renumber') }}</button>
       </div>
 
       <!-- Sub-tabs: Generate Proof Sheet vs Parse Reply -->
@@ -173,7 +188,8 @@ function handleUseDemoReply() {
             )
           "
           class="w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-3 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none leading-relaxed"
-          @input="store.applyParsedReply()"
+          maxlength="8000"
+          :aria-label="t('选片回复', 'Selection reply')"
         />
 
         <div
@@ -192,6 +208,13 @@ function handleUseDemoReply() {
               {{ t(`已自动排除：${store.lastParseResult.value.excluded.join('、')}`, `Excluded: ${store.lastParseResult.value.excluded.join(', ')}`) }}
             </span>
           </div>
+          <div class="max-h-36 overflow-y-auto space-y-1" aria-live="polite">
+            <p class="text-stone-600">{{ t('预览文件名，确认后才修改勾选。追加只会增加照片。', 'Check filenames before confirming. Add keeps earlier picks.') }}</p>
+            <p v-for="p in store.replyMatches.value.slice(0, 50)" :key="p.id" class="break-all font-mono text-stone-800">
+              <b class="text-emerald-800">{{ p.code }}</b> · {{ p.directory ? p.directory + '/' : '' }}{{ p.jpgName || p.rawNames[0] || p.stem }}
+            </p>
+            <p v-if="store.replyMatches.value.length > 50">{{ t('只预览前 50 张', 'Showing first 50') }}</p>
+          </div>
           <div
             v-for="(warn, idx) in store.lastParseResult.value.warnings"
             :key="idx"
@@ -200,6 +223,18 @@ function handleUseDemoReply() {
             <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
             <span>{{ warn }}</span>
           </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="px-4 py-3 font-bold bg-emerald-700 text-white rounded-xl cursor-pointer disabled:opacity-40"
+              :disabled="!store.replyMatches.value.length" @click="store.applyParsedReply()">
+              {{ store.activeGroup.value ? t('确认本组选择', 'Confirm picks') : t('确认摄影师自选', 'Confirm personal picks') }}
+            </button>
+            <button type="button" class="px-4 py-3 font-bold rounded-xl border border-stone-300 cursor-pointer disabled:opacity-40"
+              :disabled="!store.replyMatches.value.length" @click="store.applyParsedReply('add')">{{ t('追加到已选', 'Add to picks') }}</button>
+          </div>
+        </div>
+        <div v-if="store.undoLast.value" class="flex gap-3 text-xs items-center text-emerald-800" role="status">
+          {{ t('已保存这次回选', 'Picks saved') }}
+          <button type="button" class="font-bold underline underline-offset-4 cursor-pointer" @click="store.undoReply()">{{ t('撤销本次确认', 'Undo confirmation') }}</button>
         </div>
       </div>
 
@@ -253,7 +288,7 @@ function handleUseDemoReply() {
               class="px-2.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700 font-medium cursor-pointer"
               @click="store.selectAllPhotos(false)"
             >
-              {{ t('清空勾选', 'Clear') }}
+              {{ store.activeGroup.value ? t('清空本组', 'Clear group') : t('清空自选', 'Clear own picks') }}
             </button>
           </div>
         </div>
@@ -263,6 +298,8 @@ function handleUseDemoReply() {
             v-for="photo in filteredScopedPhotos"
             :key="photo.id"
             class="group relative rounded-xl overflow-hidden border-2 transition cursor-pointer"
+            tabindex="0" role="checkbox" :aria-checked="store.activeGroup.value ? photo.selected : isManual(photo)"
+            @keydown.space.self.prevent="store.togglePhotoSelection(photo.id)"
             :class="
               photo.selected
                 ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/30'
@@ -292,7 +329,8 @@ function handleUseDemoReply() {
               </span>
               <button
                 type="button"
-                class="absolute bottom-2 right-2 p-1.5 rounded-lg bg-zinc-950/75 text-white opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                class="absolute bottom-2 right-2 p-2 rounded-lg bg-zinc-950/75 text-white cursor-pointer"
+                :aria-label="t('放大预览', 'Zoom')"
                 @click.stop="emit('openLightbox', photo)"
               >
                 <ZoomIn class="w-3.5 h-3.5" />
@@ -300,6 +338,9 @@ function handleUseDemoReply() {
             </div>
             <div class="px-2.5 py-2 bg-white flex items-center justify-between gap-1">
               <span class="text-xs font-mono text-stone-700 truncate">{{ photo.stem }}</span>
+              <span v-if="!store.activeGroup.value && photo.selected" class="text-[10px] font-bold text-emerald-800 shrink-0">
+                {{ isManual(photo) ? t('自选 ', 'Me ') : '' }}{{ recipients(photo).length ? t(recipients(photo).length + ' 人', recipients(photo).length + '×') : '' }}
+              </span>
               <span
                 v-if="photo.rawFormats.length"
                 class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0"

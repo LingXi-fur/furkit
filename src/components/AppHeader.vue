@@ -72,7 +72,7 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
       <!-- Brand Logo -->
       <button
         type="button"
-        class="flex items-center gap-2 text-left group cursor-pointer shrink-0"
+        class="flex items-center gap-2 text-left group cursor-pointer shrink-0" :aria-label="t('回到首页', 'Home')"
         @click="emit('navigate', 'home')"
       >
         <div
@@ -95,17 +95,17 @@ const navItems: Array<{ id: AppView; icon: typeof Home; zh: string; en: string }
           <div class="flex items-center gap-1.5">
             <span class="font-extrabold text-base tracking-tight text-stone-900">FurKit</span>
             <span class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md">
-              v1.5
+              v1.6
             </span>
           </div>
           <p class="text-[11px] text-stone-500">
-            {{ t('毛毛工具箱 · 离线可用', 'Furry Toolbox · Offline') }}
+            {{ t('毛毛工具箱 · 本地处理', 'Furry Toolbox · Local') }}
           </p>
         </div>
       </button>
 
       <!-- Navigation Pills -->
-      <nav class="flex items-center gap-1 bg-stone-200/65 p-1 rounded-xl overflow-x-auto max-w-full">
+      <nav class="hidden sm:flex items-center gap-1 bg-stone-200/65 p-1 rounded-xl overflow-x-auto max-w-full">
         <button
           v-for="item in navItems"
           :key="item.id"
