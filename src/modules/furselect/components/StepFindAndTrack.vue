@@ -944,6 +944,7 @@ onUnmounted(discardPoster)
               <button
                 type="button"
                 class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer"
+                v-if="!store.isDemoMode.value"
                 @click="handleExportDirectory"
               >
                 {{ t('备份导出', 'Export') }}
@@ -951,11 +952,13 @@ onUnmounted(discardPoster)
               <button
                 type="button"
                 class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer"
+                v-if="!store.isDemoMode.value"
                 @click="directoryFileInputRef?.click()"
               >
                 {{ t('导入备份', 'Import') }}
               </button>
             </div>
+            <p v-if="store.isDemoMode.value" class="text-xs font-semibold text-amber-800">{{ t('临时演示通讯录 · 退出后恢复原通讯录', 'Temporary directory. Exit to return to your contacts.') }}</p>
             <p v-if="directoryNotice" class="text-xs font-semibold text-emerald-700">{{ directoryNotice }}</p>
 
             <div

@@ -130,7 +130,7 @@ function goToStep(stepId: WorkspaceStep) {
 <template>
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
     <!-- Module Header -->
-    <div v-if="store.saveFailed.value" role="alert" class="p-3 rounded-xl bg-rose-50 text-rose-900 text-sm">
+    <div v-if="!store.isDemoMode.value && store.saveFailed.value" role="alert" class="p-3 rounded-xl bg-rose-50 text-rose-900 text-sm">
       {{ t('当前浏览器无法自动保存。离开前请导出工程文件。', 'Autosave is unavailable. Export the project before leaving.') }}
     </div>
     <div class="flex flex-wrap items-end justify-between gap-4">
@@ -211,6 +211,11 @@ function goToStep(stepId: WorkspaceStep) {
         </div>
       </button>
     </nav>
+
+    <div v-if="store.isDemoMode.value" class="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+      <p role="status">{{ t('演示试用 · 不保存分组和通讯录。导入自己的照片或工程将退出演示。', 'Demo · Temporary project and contacts. Import your photos or project to exit.') }}</p>
+      <button type="button" class="shrink-0 px-3 py-2 rounded-xl bg-amber-900 text-white font-semibold cursor-pointer" @click="store.clearAll()">{{ t('退出演示', 'Exit demo') }}</button>
+    </div>
 
     <!-- Active Step Body -->
     <div>

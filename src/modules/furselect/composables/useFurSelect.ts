@@ -3,6 +3,7 @@ import {
   computeRecommendedDigits,
   formatPhotoCode,
   pairPhotoFiles,
+  parseFileName,
   resortAndRenumberPhotos,
 } from '../core/filePairing'
 import {
@@ -171,11 +172,10 @@ function makeUid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
-const savedPrefs = readJsonStorage<Partial<SavedPrefs>>(PREFS_STORAGE_KEY, {})
-
 export type WorkspaceStep = 1 | 2 | 3 | 4
 
 export function useFurSelect() {
+  const savedPrefs = readJsonStorage<Partial<SavedPrefs>>(PREFS_STORAGE_KEY, {})
   const activeStep = ref<WorkspaceStep>(1)
   const photos = ref<PhotoItem[]>([])
   const groups = ref<FursuiterGroup[]>([])
@@ -306,6 +306,7 @@ export function useFurSelect() {
   watch(
     savedDirectory,
     (list) => {
+      if (isDemoMode.value) return
       writeJsonStorage(DIRECTORY_STORAGE_KEY, list)
     },
     { deep: true },
@@ -425,6 +426,7 @@ export function useFurSelect() {
 
   let generation = 0
   function dispose() {
+    cancelDemoRequest()
     revokePreviewUrls(photos.value)
     revokeRenderedPages()
     visualSignatureCache.clear()
@@ -795,14 +797,20 @@ export function useFurSelect() {
   }
 
   function restoreFromSnapshot(snapshot: FurSelectSessionSnapshot): { matchedLivePhotos: number } {
-    isDemoMode.value = false
+    cancelDemoRequest()
+    if (isDemoMode.value) clearAll()
     revokeRenderedPages()
     setActiveGroup('all')
     proofs.value = snapshot.proofs ?? []
-    creditInfo.eventName = snapshot.eventName
-    creditInfo.photographer = snapshot.photographer
-    creditInfo.deliveryLink = ''
-    creditInfo.deliveryCode = ''
+    Object.assign(creditInfo, {
+      eventName: snapshot.eventName, photographer: snapshot.photographer,
+      deliveryLink: '', deliveryCode: '', fursuiter: '', characterName: '', maker: '',
+      editor: '', customTags: '', extraNote: '',
+    })
+    contactOptions.title = snapshot.eventName ? `${snapshot.eventName} · 选片预览` : '选片预览'
+    contactOptions.subtitle = snapshot.photographer ? `摄影 ${snapshot.photographer}` : ''
+    findPosterOptions.title = snapshot.eventName ? `🐾 ${snapshot.eventName} · 返图捞毛寻人` : '🐾 兽聚返图捞毛寻人'
+    findPosterOptions.photographerHandle = snapshot.photographer
     sortMode.value = snapshot.sortMode
     Object.assign(numbering, snapshot.numbering)
     groups.value = snapshot.groups.map((g) => ({
@@ -932,18 +940,19 @@ export function useFurSelect() {
   }
 
   async function importEntries(entries: FileEntryLike[], mode: 'replace' | 'append' = 'replace') {
-    if (entries.length === 0) return
+    const canAttachSidecar = mode === 'append' && !isDemoMode.value && photos.value.some(p => p.jpgFile || p.rawFiles.length)
+    if (!entries.some(e => {
+      const { kind } = parseFileName(e.name, e.relativePath)
+      return kind === 'jpg' || kind === 'raw' || (kind === 'sidecar' && canAttachSidecar)
+    })) return false
+    cancelDemoRequest()
+    if (isDemoMode.value) clearAll()
     undoLast.value = null
     isImporting.value = true
-    if (isDemoMode.value) {
-      proofs.value = []
-      groups.value = []
-      setActiveGroup('all')
-    }
     try {
       // Preserve any existing group assignments / selections by stem when re-importing or appending
       const previousSnapshot =
-        !isDemoMode.value && (groups.value.length > 0 || photos.value.length > 0)
+        groups.value.length > 0 || photos.value.length > 0
           ? buildSessionSnapshot({
               eventName: creditInfo.eventName,
               photographer: creditInfo.photographer,
@@ -957,11 +966,10 @@ export function useFurSelect() {
       if (mode === 'replace') {
         revokePreviewUrls(photos.value)
         revokeRenderedPages()
-        isDemoMode.value = false
       }
 
       let combinedEntries = entries
-      if (mode === 'append' && !isDemoMode.value && photos.value.length > 0) {
+      if (mode === 'append' && photos.value.length > 0) {
         const existingEntries: FileEntryLike[] = []
         for (const p of photos.value) {
           if (p.jpgFile && p.jpgName) {
@@ -995,12 +1003,6 @@ export function useFurSelect() {
         revokePreviewUrls(photos.value)
         revokeRenderedPages()
         combinedEntries = [...existingEntries, ...entries]
-      } else if (mode === 'append' && isDemoMode.value) {
-        revokePreviewUrls(photos.value)
-        revokeRenderedPages()
-        isDemoMode.value = false
-        groups.value = []
-        activeGroupId.value = 'all'
       }
 
       const result = pairPhotoFiles(combinedEntries, {
@@ -1029,42 +1031,98 @@ export function useFurSelect() {
       ignoredFileNames.value = result.ignoredFileNames
 
       await hydratePreviews(photos.value)
+      return true
     } finally {
       isImporting.value = false
     }
   }
 
-  async function loadDemoPhotos() {
-    revokePreviewUrls(photos.value)
-    revokeRenderedPages()
+  let demoRequest: AbortController | null = null
+  let restoreBeforeDemo: (() => void) | undefined
+
+  function cancelDemoRequest() {
+    demoRequest?.abort()
+    demoRequest = null
+  }
+
+  function canStartDemo() {
+    return activeStep.value === 1 && !isImporting.value && !isDemoMode.value &&
+      !photos.value.length && !groups.value.length
+  }
+
+  function startDemo() {
+    // Only primitive settings are copied. The real address book is set aside, never mutated.
+    const before = {
+      directory: savedDirectory.value,
+      contact: { ...contactOptions },
+      single: { ...singleOptions },
+      poster: { ...findPosterOptions },
+      credit: { ...creditInfo },
+      template: creditTemplate.value,
+      numbering: { ...numbering },
+      sort: sortMode.value,
+      local: useGroupLocalNumbering.value,
+    }
+    restoreBeforeDemo = () => {
+      savedDirectory.value = before.directory
+      Object.assign(contactOptions, before.contact)
+      Object.assign(singleOptions, before.single)
+      Object.assign(findPosterOptions, before.poster)
+      Object.assign(creditInfo, before.credit)
+      creditTemplate.value = before.template
+      Object.assign(numbering, before.numbering)
+      sortMode.value = before.sort
+      useGroupLocalNumbering.value = before.local
+    }
+    isDemoMode.value = true
+    savedDirectory.value = []
     proofs.value = []
     setActiveGroup('all')
-    isDemoMode.value = true
-    numbering.prefix = ''
-    numbering.minDigits = 2
-    numbering.startAt = 1
-    activeGroupId.value = 'all'
+    Object.assign(numbering, { prefix: '', minDigits: 2, startAt: 1 })
+    sortMode.value = 'name-asc'
+    useGroupLocalNumbering.value = true
+    contactOptions.title = '极兽聚 2026 · 演示选片表'
+    contactOptions.subtitle = '示例 JPG + NEF 同名配对'
+    contactOptions.watermarkText = singleOptions.watermarkText = '演示 · 选片专用'
+    Object.assign(findPosterOptions, {
+      title: '🐾 极兽聚 2026 · 返图捞毛寻人', subtitle: '演示样例', watermarkText: '演示 · 返图预览',
+      photographerHandle: '@星野毛摄', contactHint: '带编号私信领图',
+    })
+    Object.assign(creditInfo, {
+      fursuiter: '@白茶狐', characterName: '雪团', maker: '绒绒星工坊', photographer: '@星野毛摄',
+      editor: '', sameEditorAsPhotographer: true, eventName: '极兽聚 2026', shootDate: '2026-01-01',
+      customTags: '', extraNote: '', deliveryPlatform: '夸克网盘', deliveryLink: '', deliveryCode: '',
+    } satisfies CreditInfo)
+  }
 
-    const demoGroups = createDemoGroups()
-    const loadedItems: PhotoItem[] = []
-
-    for (let i = 0; i < DEMO_PHOTOS.length; i++) {
-      const demo = DEMO_PHOTOS[i]
-      let demoFile: File | undefined
-      try {
-        const resp = await fetch(demo.url)
-        if (!resp.ok) continue
+  async function loadDemoPhotos(): Promise<'loaded' | 'cancelled' | 'unavailable'> {
+    if (demoRequest || !canStartDemo()) return 'cancelled'
+    const controller = new AbortController()
+    demoRequest = controller
+    const { signal } = controller
+    const files: File[] = []
+    // Stage the entire sample before changing the workspace or allocating any blob URLs.
+    try {
+      for (const demo of DEMO_PHOTOS) {
+        const resp = await fetch(demo.url, { signal })
+        if (signal.aborted || !canStartDemo()) return 'cancelled'
+        if (!resp.ok) return 'unavailable'
         const blob = await resp.blob()
-        demoFile = new File([blob], demo.jpgName, {
-          type: 'image/jpeg',
-          lastModified: demo.lastModified,
-        })
-      } catch {
-        continue
+        if (signal.aborted || !canStartDemo()) return 'cancelled'
+        if (!blob.size || blob.type === 'text/html') return 'unavailable'
+        files.push(new File([blob], demo.jpgName, { type: 'image/jpeg', lastModified: demo.lastModified }))
       }
+    } catch {
+      return signal.aborted ? 'cancelled' : 'unavailable'
+    } finally {
+      if (demoRequest === controller) demoRequest = null
+    }
 
-      const index = loadedItems.length + 1
-      loadedItems.push({
+    startDemo()
+    const loadedItems = DEMO_PHOTOS.map((demo, i): PhotoItem => {
+      const demoFile = files[i]
+      const index = i + 1
+      return {
         id: `demo::${demo.stem}`,
         index,
         code: formatPhotoCode(index, numbering),
@@ -1081,17 +1139,17 @@ export function useFurSelect() {
         sidecarNames: [],
         pairedAcrossFolders: true,
         lastModified: demo.lastModified,
-        previewUrl: demoFile ? URL.createObjectURL(demoFile) : demo.url,
+        previewUrl: URL.createObjectURL(demoFile),
         demoUrl: demo.url,
         previewSource: 'demo',
         previewStatus: 'ready',
         groupIds: [demo.demoGroupId],
         selected: false,
-      })
-    }
+      }
+    })
 
     photos.value = loadedItems
-    groups.value = demoGroups.map(g => ({ ...g, permission: 'public' }))
+    groups.value = createDemoGroups().map(g => ({ ...g, permission: 'public' }))
     stats.value = {
       totalPhotos: loadedItems.length,
       pairedJpgAndRaw: loadedItems.length,
@@ -1102,15 +1160,7 @@ export function useFurSelect() {
       ignoredFiles: 0,
     }
     ignoredFileNames.value = []
-    contactOptions.title = '极兽聚 2026 · 演示选片表'
-    contactOptions.subtitle = '示例 JPG + NEF 同名配对'
-    findPosterOptions.title = '🐾 极兽聚 2026 · 返图捞毛寻人'
-    if (!findPosterOptions.photographerHandle) findPosterOptions.photographerHandle = '@星野毛摄'
-    if (!creditInfo.fursuiter) creditInfo.fursuiter = '@白茶狐'
-    if (!creditInfo.characterName) creditInfo.characterName = '雪团'
-    if (!creditInfo.maker) creditInfo.maker = '绒绒星工坊'
-    if (!creditInfo.photographer) creditInfo.photographer = '@星野毛摄'
-    if (!creditInfo.eventName) creditInfo.eventName = '极兽聚 2026'
+    return 'loaded'
   }
 
   function applySortAndNumbering() {
@@ -1191,6 +1241,7 @@ export function useFurSelect() {
   }
 
   function clearAll() {
+    cancelDemoRequest()
     revokePreviewUrls(photos.value)
     revokeRenderedPages()
     visualSignatureCache.clear()
@@ -1199,6 +1250,8 @@ export function useFurSelect() {
     photos.value = []
     groups.value = []
     activeGroupId.value = 'all'
+    restoreBeforeDemo?.()
+    restoreBeforeDemo = undefined
     isDemoMode.value = false
     replyInput.value = ''
     stats.value = {
@@ -1283,6 +1336,7 @@ export function useFurSelect() {
     restoreFromSnapshot,
     importEntries,
     loadDemoPhotos,
+    cancelDemoRequest,
     applySortAndNumbering,
     applyParsedReply,
     togglePhotoSelection,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   ArrowRight,
   Check,
@@ -28,7 +28,7 @@ import {
 import { getInclusiveIdRange } from '../core/grouping'
 import FieldRoster from './FieldRoster.vue'
 import AutoGroupModal from './AutoGroupModal.vue'
-import type { PhotoItem } from '../types'
+import type { FileEntryLike, PhotoItem } from '../types'
 import { useLocale } from '../../../i18n'
 
 const props = defineProps<{
@@ -43,6 +43,8 @@ const emit = defineEmits<{
 const { t } = useLocale()
 const isDragging = ref(false)
 const isLoadingDemo = ref(false)
+const loadError = ref('')
+onBeforeUnmount(props.store.cancelDemoRequest)
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const folderInputRef = ref<HTMLInputElement | null>(null)
 const sessionInputRef = ref<HTMLInputElement | null>(null)
@@ -61,6 +63,13 @@ const batchCount = computed(() => batchPickedIds.value.size)
 
 const groupMap = computed(() => new Map(props.store.groups.value.map((g) => [g.id, g])))
 
+watch(props.store.isDemoMode, () => {
+  clearBatchPick()
+  newGroupName.value = ''
+  feedbackNotice.value = ''
+  loadError.value = ''
+})
+
 function showNotice(msg: string) {
   feedbackNotice.value = msg
   setTimeout(() => {
@@ -71,11 +80,16 @@ function showNotice(msg: string) {
 async function handleDrop(e: DragEvent) {
   isDragging.value = false
   if (!e.dataTransfer) return
-  const entries = await collectDroppedEntries(e.dataTransfer)
-  if (entries.length > 0) {
-    const mode = props.store.hasPhotos.value && !props.store.isDemoMode.value ? 'append' : 'replace'
-    await props.store.importEntries(entries, mode)
-    batchPickedIds.value = new Set()
+  await importSelection(await collectDroppedEntries(e.dataTransfer))
+}
+
+async function importSelection(entries: FileEntryLike[]) {
+  loadError.value = ''
+  const mode = props.store.hasPhotos.value && !props.store.isDemoMode.value ? 'append' : 'replace'
+  if (await props.store.importEntries(entries, mode)) {
+    clearBatchPick()
+  } else {
+    loadError.value = t('没有可导入的照片。请选 JPG、PNG 或支持的 RAW 文件。', 'No supported photos. Choose JPG, PNG or a supported RAW file.')
   }
 }
 
@@ -83,17 +97,18 @@ async function handleFileInput(e: Event) {
   const input = e.target as HTMLInputElement
   if (!input.files || input.files.length === 0) return
   const entries = fileListToEntries(input.files)
-  const mode = props.store.hasPhotos.value && !props.store.isDemoMode.value ? 'append' : 'replace'
-  await props.store.importEntries(entries, mode)
-  batchPickedIds.value = new Set()
   input.value = ''
+  await importSelection(entries)
 }
 
 async function handleLoadDemo() {
+  loadError.value = ''
   isLoadingDemo.value = true
   try {
-    await props.store.loadDemoPhotos()
-    batchPickedIds.value = new Set()
+    const result = await props.store.loadDemoPhotos()
+    if (result === 'unavailable') {
+      loadError.value = t('演示图没能完整下载。联网后可重试，也可以直接导入自己的照片。', 'Demo images unavailable. Retry online or import your own photos.')
+    }
   } finally {
     isLoadingDemo.value = false
   }
@@ -207,10 +222,12 @@ async function handleImportSessionFile(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
+  loadError.value = ''
   try {
     if (file.size > 24 * 1024 * 1024) throw new Error(t('工程过大，请检查是否选对文件', 'Project too large'))
     const text = await file.text()
     const res = props.store.importSessionJson(text)
+    clearBatchPick()
     showNotice(
       t(
         `已导入工程：恢复 ${res.groupCount} 位毛毛分组${res.matchedLivePhotos ? `（已自动关联 ${res.matchedLivePhotos} 张本地照片）` : ''}`,
@@ -218,13 +235,14 @@ async function handleImportSessionFile(e: Event) {
       ),
     )
   } catch (err) {
-    showNotice(err instanceof Error ? err.message : t('工程文件格式无效', 'Invalid session file'))
+    loadError.value = err instanceof Error ? err.message : t('工程文件格式无效', 'Invalid session file')
   }
   input.value = ''
 }
 
 function handleRestoreSavedSession() {
   if (!props.store.savedSession.value) return
+  loadError.value = ''
   const res = props.store.restoreFromSnapshot(props.store.savedSession.value)
   showNotice(
     t(
@@ -290,6 +308,8 @@ function handleRestoreSavedSession() {
 
     <FieldRoster v-if="!store.isDemoMode.value" :store="store" :batch-count="batchCount" @assign="addFieldTag" />
 
+    <p v-if="loadError" role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{{ loadError }}</p>
+
     <!-- Dropzone Card (Full size when empty, compact bar once photos are imported) -->
     <div
       class="relative rounded-2xl border-2 border-dashed transition-all duration-200"
@@ -343,13 +363,17 @@ function handleRestoreSavedSession() {
 
           <button
             type="button"
-            :disabled="isLoadingDemo"
+            v-if="!store.groups.value.length"
+            :disabled="isLoadingDemo || store.isImporting.value"
             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-sm transition cursor-pointer disabled:opacity-60"
             @click="handleLoadDemo"
           >
             <Loader2 v-if="isLoadingDemo" class="w-4 h-4 animate-spin" />
             <Sparkles v-else class="w-4 h-4 text-amber-600" />
-            {{ t('加载多毛演示样例', 'Load Multi-Fursuiter Demo') }}
+            {{ isLoadingDemo ? t('加载演示中…', 'Loading demo…') : t('加载多毛演示样例', 'Load Multi-Fursuiter Demo') }}
+          </button>
+          <button v-if="isLoadingDemo" type="button" class="px-3 py-2 text-sm underline cursor-pointer" @click="store.cancelDemoRequest()">
+            {{ t('取消加载', 'Cancel') }}
           </button>
 
           <button
@@ -387,12 +411,6 @@ function handleRestoreSavedSession() {
           >
             {{ t(`纯 RAW 提取 ${store.stats.value.rawOnly}`, `RAW-Only: ${store.stats.value.rawOnly}`) }}
           </span>
-          <span
-            v-if="store.isDemoMode.value"
-            class="px-2.5 py-1 rounded-full font-semibold bg-amber-100 text-amber-900"
-          >
-            {{ t('演示模式（已预分 5 位毛毛）', 'Demo Mode') }}
-          </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -402,9 +420,18 @@ function handleRestoreSavedSession() {
             @click="folderInputRef?.click()"
           >
             <FolderOpen class="w-3.5 h-3.5" />
-            {{ t('追加文件夹', 'Add Folder') }}
+            {{ store.isDemoMode.value ? t('导入自己的文件夹', 'Use My Folder') : t('追加文件夹', 'Add Folder') }}
           </button>
           <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer"
+            @click="fileInputRef?.click()"
+          >
+            <ImagePlus class="w-3.5 h-3.5" />
+            {{ store.isDemoMode.value ? t('导入自己的照片', 'Use My Photos') : t('追加照片', 'Add Photos') }}
+          </button>
+          <button
+            v-if="!store.isDemoMode.value"
             type="button"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer"
             @click="handleExportSession"
@@ -423,7 +450,9 @@ function handleRestoreSavedSession() {
           <button
             type="button"
             class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-            @click="store.clearAll()"
+            v-if="!store.isDemoMode.value"
+            :title="t('清空当前工作区，仍可恢复上次自动保存的分组工程', 'Clear the workspace. The last autosave remains available.')"
+            @click="clearBatchPick(); store.clearAll(); loadError = ''"
           >
             <Trash2 class="w-3.5 h-3.5" />
             {{ t('清空', 'Clear') }}
