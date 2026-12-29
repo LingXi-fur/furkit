@@ -425,7 +425,7 @@ const ecosystemLinks = [
           <div class="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5 sm:p-6 space-y-4">
             <div class="flex items-center justify-between">
               <span class="inline-flex items-center gap-2 text-sm font-bold text-white">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                 🐾 {{ t('12 大工具覆盖毛摄 / 出展 / 约稿 / 做毛全场景', '12 Tools for Photo, Cons, Art & Making') }}
               </span>
               <span class="text-[11px] font-mono text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">

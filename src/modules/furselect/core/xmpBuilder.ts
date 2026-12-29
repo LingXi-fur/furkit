@@ -1,4 +1,4 @@
-import JSZip from 'jszip'
+import { createZip } from '../../zip'
 import { safeSegment } from './outputNames'
 import type { FursuiterGroup, PhotoItem } from '../types'
 
@@ -177,7 +177,7 @@ export async function zipLightroomXmpSidecars(
   const entries = buildXmpEntriesForPhotos(photos, groups, options)
   const names = new Set(entries.map(e => e.filename.toLowerCase()))
   if (names.size !== entries.length) throw new Error('发现同名 XMP，请分相机或文件夹导出。Duplicate XMP names. Export each folder separately.')
-  const zip = new JSZip()
+  const zip = await createZip()
   for (const entry of entries) {
     zip.file(entry.filename, entry.xml)
   }

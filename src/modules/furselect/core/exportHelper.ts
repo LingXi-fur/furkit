@@ -1,4 +1,4 @@
-import JSZip from 'jszip'
+import { createZip } from '../../zip'
 import { pickedFor } from './proofing'
 import { safeSegment, uniqueNames } from './outputNames'
 import type { FursuiterGroup, PhotoItem } from '../types'
@@ -293,7 +293,7 @@ export async function zipSelectedOriginals(
   files: File[],
   onProgress?: (current: number, total: number) => void,
 ): Promise<Blob> {
-  const zip = new JSZip()
+  const zip = await createZip()
   const names = uniqueNames(files.map(f => f.name))
   for (let i = 0; i < files.length; i++) {
     const file = files[i]

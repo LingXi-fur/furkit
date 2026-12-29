@@ -11,7 +11,7 @@ import {
   Loader2,
   RefreshCw,
 } from 'lucide-vue-next'
-import JSZip from 'jszip'
+import { createZip } from '../../zip'
 import {
   bundleContactSheetsZip,
   renderContactSheets,
@@ -116,7 +116,7 @@ async function handleExportAllFursuitersZip() {
   progress.value = { current: 0, total: activeGroups.length }
 
   try {
-    const zip = new JSZip()
+    const zip = await createZip()
     let totalFiles = 0
 
     for (let i = 0; i < activeGroups.length; i++) {

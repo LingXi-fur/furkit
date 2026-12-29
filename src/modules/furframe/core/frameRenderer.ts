@@ -1,4 +1,4 @@
-import JSZip from 'jszip'
+import { createZip } from '../../zip'
 import type { ParsedExifMeta } from '../../furselect/core/exifReader'
 import {
   applySubtleProtectionNoise,
@@ -429,7 +429,7 @@ export async function exportFramedBatchZip(
   isZh = true,
   onProgress?: (done: number, total: number) => void,
 ): Promise<Blob> {
-  const zip = new JSZip()
+  const zip = await createZip()
   const ext = options.outputFormat === 'image/png' ? 'png' : 'jpg'
   const suffix =
     options.style === 'none'

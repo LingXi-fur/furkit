@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, defineAsyncComponent, h, onBeforeUnmount, ref, type Component } from 'vue'
 import {
   Camera,
   Check,
@@ -11,13 +11,25 @@ import {
 import { useFurSelect, type WorkspaceStep } from '../composables/useFurSelect'
 import type { PhotoItem } from '../types'
 import StepImport from './StepImport.vue'
-import StepFindAndTrack from './StepFindAndTrack.vue'
-import StepProofAndParse from './StepProofAndParse.vue'
-import StepLightroomAndDelivery from './StepLightroomAndDelivery.vue'
 import PhotoLightbox from './PhotoLightbox.vue'
 import { useLocale } from '../../../i18n'
 
 const { t } = useLocale()
+// The field board and import work immediately. Load the later workflow screens on demand.
+function lazyStep<T extends Component>(loader: () => Promise<{default: T}>) {
+  return defineAsyncComponent<T>({
+    loader,
+    delay: 180,
+    loadingComponent: () => h('p', {role:'status'}, t('正在打开这一步…', 'Loading this step…')),
+    errorComponent: () => h('p', {role:'alert'}, t(
+      '这一步暂时打不开。请先回第一步保存分组工程，联网后重试。出发前可在首页准备离线包。',
+      'Step unavailable. Save your project in step one before reconnecting. Get the offline pack from Home for next time.',
+    )),
+  })
+}
+const StepFindAndTrack = lazyStep(() => import('./StepFindAndTrack.vue'))
+const StepProofAndParse = lazyStep(() => import('./StepProofAndParse.vue'))
+const StepLightroomAndDelivery = lazyStep(() => import('./StepLightroomAndDelivery.vue'))
 const store = useFurSelect()
 onBeforeUnmount(store.dispose)
 

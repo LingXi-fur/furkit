@@ -1,4 +1,4 @@
-import JSZip from 'jszip'
+import { createZip } from '../../zip'
 import { safeSegment } from './outputNames'
 import type { ContactSheetOptions, PhotoItem, SinglePreviewOptions } from '../types'
 
@@ -460,7 +460,7 @@ export async function renderSinglePreviewsZip(
   options: SinglePreviewOptions,
   onProgress?: (current: number, total: number) => void,
 ): Promise<{ blob: Blob; count: number }> {
-  const zip = new JSZip()
+  const zip = await createZip()
   let count = 0
 
   for (let i = 0; i < photos.length; i++) {
@@ -538,7 +538,7 @@ export async function renderSinglePreviewsZip(
  * Bundle multi-page contact sheet blobs into one ZIP file.
  */
 export async function bundleContactSheetsZip(pages: RenderedPage[]): Promise<Blob> {
-  const zip = new JSZip()
+  const zip = await createZip()
   for (const page of pages) {
     zip.file(safeSegment(page.filename), page.blob)
   }
