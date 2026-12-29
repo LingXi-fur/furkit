@@ -35,18 +35,19 @@ import {
   buildDeliverySummary,
   buildPickListCsv,
   buildDeliveryTrackerCsv,
-  buildReturnPhotoDm,
   nextFursuiterStatus,
 } from '../core/deliveryTracker'
 import StepCreditCard from './StepCreditCard.vue'
+import DeliveryDraft from './DeliveryDraft.vue'
 import type { FurSelectStore } from '../composables/useFurSelect'
 import { useLocale } from '../../../i18n'
+import { fieldLabel } from '../core/fieldRoster'
 
 const props = defineProps<{
   store: FurSelectStore
 }>()
 
-const { t, isZh } = useLocale()
+const { t } = useLocale()
 
 const exportTab = ref<'lightroom' | 'script' | 'folder' | 'zip'>('lightroom')
 const targetFilterMode = ref<'selected' | 'all-in-scope'>(props.store.selectedCount.value ? 'selected' : 'all-in-scope')
@@ -98,26 +99,7 @@ const deliverySummary = computed(() =>
   buildDeliverySummary(props.store.groups.value, props.store.photos.value),
 )
 
-async function copyReturnDm(groupId: string) {
-  const row = deliverySummary.value.rows.find((r) => r.group.id === groupId)
-  if (!row) return
-  const text = buildReturnPhotoDm(
-    row.group,
-    row.selectedCount || row.photoCount,
-    props.store.creditInfo.eventName,
-    props.store.creditInfo.photographer,
-    isZh.value,
-  )
-  try {
-    await navigator.clipboard.writeText(text)
-    copiedKey.value = `dm:${groupId}`
-    window.setTimeout(() => {
-      if (copiedKey.value === `dm:${groupId}`) copiedKey.value = ''
-    }, 2000)
-  } catch {
-    // ignore clipboard fallback
-  }
-}
+const draftFor = ref<string | null>(null)
 
 function cycleGroupStatus(groupId: string) {
   const g = props.store.groups.value.find((item) => item.id === groupId)
@@ -315,7 +297,7 @@ async function handleDownloadZip() {
           @click="store.setActiveGroup(g.id)"
         >
           <span class="w-2 h-2 rounded-full" :style="{ backgroundColor: g.color }" />
-          {{ g.name }}
+          {{ fieldLabel(g) }}
           <span v-if="g.status === 'delivered'">✅</span>
         </button>
       </div>
@@ -339,8 +321,8 @@ async function handleDownloadZip() {
         <CheckCircle2 class="w-4 h-4" />
         {{
           store.activeGroup.value.status === 'delivered'
-            ? t(`「${store.activeGroup.value.name}」已返图`, 'Marked Delivered')
-            : t(`标记「${store.activeGroup.value.name}」已返图`, 'Mark Delivered')
+            ? t(`「${fieldLabel(store.activeGroup.value)}」已返图`, 'Marked Delivered')
+            : t(`标记「${fieldLabel(store.activeGroup.value)}」已返图`, 'Mark Delivered')
         }}
       </button>
     </div>
@@ -653,7 +635,7 @@ async function handleDownloadZip() {
       </p>
     </div>
 
-    <!-- Section 1.5: Per-Fursuiter Delivery Tracker & Instant DM Copy -->
+    <!-- Section 1.5: Per-recipient delivery tracker and message preview -->
     <div
       v-if="deliverySummary.totalGroups > 0"
       class="rounded-2xl bg-white border border-stone-200 p-5 shadow-xs space-y-4"
@@ -661,7 +643,7 @@ async function handleDownloadZip() {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-stone-900">
-            📋 {{ t('全展返图交付进度看板 & 一键生成单毛私信', 'Delivery Progress Board & 1-Click DM Templates') }}
+            📋 {{ t('返图进度和私信草稿', 'Delivery progress and drafts') }}
           </h3>
           <p class="text-xs text-stone-500 mt-0.5">
             {{
@@ -706,7 +688,7 @@ async function handleDownloadZip() {
             <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: row.group.color }" />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-extrabold text-stone-900">{{ row.group.name }}</span>
+                <span class="font-extrabold text-stone-900">{{ fieldLabel(row.group) }}</span>
                 <span class="font-mono text-[11px] text-stone-500">{{ t('已选 ', 'Picks ') }}{{ row.selectedCount }}/{{ row.photoCount }}</span>
                 <span v-if="row.group.maker" class="text-[11px] text-stone-400">· {{ row.group.maker }}</span>
               </div>
@@ -743,14 +725,22 @@ async function handleDownloadZip() {
             </button>
             <button
               type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-amber-600 text-white text-[11px] font-bold transition cursor-pointer"
-              @click="copyReturnDm(row.group.id)"
+              class="inline-flex items-center gap-1 px-3 min-h-10 rounded-lg bg-zinc-900 text-white font-bold cursor-pointer disabled:opacity-40"
+              :disabled="!row.photoCount"
+              :aria-expanded="draftFor === row.group.id"
+              :aria-label="t(`${fieldLabel(row.group)} 的返图私信`, `Delivery message for ${fieldLabel(row.group)}`)"
+              @click="draftFor = draftFor === row.group.id ? null : row.group.id"
             >
-              <Check v-if="copiedKey === `dm:${row.group.id}`" class="w-3 h-3" />
-              <Copy v-else class="w-3 h-3" />
-              {{ copiedKey === `dm:${row.group.id}` ? t('已复制话术', 'Copied!') : t('复制返图私信', 'Copy DM') }}
+              {{ !row.photoCount ? t('暂无照片', 'No photos') : draftFor === row.group.id ? t('收起草稿', 'Close draft') : t('返图私信', 'Draft message') }}
             </button>
           </div>
+          <DeliveryDraft
+            v-if="draftFor === row.group.id && row.photoCount"
+            :key="row.group.id"
+            :row="row"
+            :event-name="store.creditInfo.eventName"
+            :photographer="store.creditInfo.photographer"
+          />
         </div>
       </div>
     </div>

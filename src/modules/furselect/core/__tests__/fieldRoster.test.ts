@@ -1,6 +1,14 @@
 import { it, expect } from 'vitest'
 import { useFurSelect } from '../../composables/useFurSelect'
-import { parseRoster, nextFieldCode, serializeRoster } from '../fieldRoster'
+import { fieldLabel, parseRoster, nextFieldCode, serializeRoster } from '../fieldRoster'
+
+it('distinguishes the same nickname while avoiding duplicate fallback codes', () => {
+  const same = { name: '薄荷' }
+  expect(fieldLabel(same)).toBe('薄荷')
+  expect(fieldLabel({ ...same, fieldCode: 'AB23' })).toBe('薄荷 · AB23')
+  expect(fieldLabel({ ...same, fieldCode: 'CD45' })).toBe('薄荷 · CD45')
+  expect(fieldLabel({ name: 'CD45', fieldCode: 'CD45' })).toBe('CD45')
+})
 
 it('moves only alias, code and permission notes between devices', () => {
   const s = useFurSelect()

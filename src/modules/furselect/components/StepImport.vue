@@ -30,6 +30,7 @@ import FieldRoster from './FieldRoster.vue'
 import AutoGroupModal from './AutoGroupModal.vue'
 import type { FileEntryLike, PhotoItem } from '../types'
 import { useLocale } from '../../../i18n'
+import { fieldLabel } from '../core/fieldRoster'
 
 const props = defineProps<{
   store: FurSelectStore
@@ -561,7 +562,7 @@ function handleRestoreSavedSession() {
             @click="store.setActiveGroup(g.id)"
           >
             <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: g.color }" />
-            <span>{{ g.name }}</span>
+            <span>{{ fieldLabel(g) }}</span>
             <span class="opacity-70 font-mono">({{ store.groupPhotoCounts.value[g.id] ?? 0 }})</span>
             <span v-if="g.status === 'finding'" title="待捞毛">🔍</span>
             <span v-else-if="g.status === 'delivered'" title="已返图">✅</span>

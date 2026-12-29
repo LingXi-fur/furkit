@@ -5,7 +5,7 @@ export interface DeliveryRow {
   photoCount: number
   selectedCount: number
   contactSummary: string
-  filenameList: string[]
+  pickedFilenames: string[]
 }
 
 export interface DeliverySummary {
@@ -46,17 +46,24 @@ export function buildDeliverySummary(
   groups: FursuiterGroup[],
   photos: PhotoItem[],
 ): DeliverySummary {
-  const rows: DeliveryRow[] = groups.map((group) => {
-    const matched = photos.filter((p) => p.groupIds.includes(group.id))
-    const selectedCount = matched.filter((p) => pickedFor(p, group.id)).length
-    return {
-      group,
-      photoCount: matched.length,
-      selectedCount,
-      contactSummary: formatContactSummary(group),
-      filenameList: matched.map((p) => p.jpgName || p.rawNames[0] || p.stem),
+  const rows: DeliveryRow[] = groups.map(group => ({
+    group, photoCount: 0, selectedCount: 0, pickedFilenames: [], contactSummary: formatContactSummary(group),
+  }))
+  const byGroup = new Map(rows.map(r => [r.group.id, r]))
+  // Walk each photo once. Older projects may repeat a tag on a shared photo.
+  for (const p of photos) {
+    const { groupIds } = p
+    const ids = groupIds.length > 1 ? new Set(groupIds) : groupIds
+    for (const id of ids) {
+      const row = byGroup.get(id)
+      if (!row) continue
+      row.photoCount++
+      if (pickedFor(p, id)) {
+        row.selectedCount++
+        row.pickedFilenames.push(p.jpgName || p.rawNames[0] || p.stem)
+      }
     }
-  })
+  }
 
   const totalGroups = rows.length
   const deliveredCount = rows.filter((r) => r.group.status === 'delivered').length
@@ -64,6 +71,17 @@ export function buildDeliverySummary(
   const progressPct = totalGroups > 0 ? Math.round((deliveredCount / totalGroups) * 100) : 0
 
   return { rows, totalGroups, deliveredCount, findingCount, progressPct }
+}
+
+/** A missing selection must never silently become a promise to deliver the entire group. */
+export function initialDeliveryCount(row: DeliveryRow): string {
+  return row.selectedCount > 0 ? String(row.selectedCount) : ''
+}
+
+export function deliveryCount(input: string, total: number): number | null {
+  if (!/^[0-9]+$/.test(input.trim())) return null
+  const count = Number(input)
+  return Number.isSafeInteger(count) && count > 0 && count <= total ? count : null
 }
 
 /**
@@ -76,7 +94,9 @@ export function buildReturnPhotoDm(
   photographer: string,
   isZh = true,
 ): string {
-  const name = group.name.trim() || (isZh ? '毛毛老师' : 'there')
+  if (!Number.isSafeInteger(photoCount) || photoCount <= 0) return ''
+  const nickname = group.name.trim()
+  const name = nickname && nickname !== group.fieldCode ? nickname : (isZh ? '毛毛' : 'there')
   const ev = eventName.trim()
   const photog = photographer.trim()
 
@@ -84,8 +104,8 @@ export function buildReturnPhotoDm(
     const lines = [
       `Hi ${name}! 🐾`,
       ev
-        ? `Here are the ${photoCount} fursuit photo(s) I took of you at ${ev}!`
-        : `Here are the ${photoCount} fursuit photo(s) I took of you!`,
+        ? `I’m sending you ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} from ${ev}.`
+        : `I’m sending you ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}.`,
       'Please check with everyone pictured before reposting. Credits:',
       [
         `Fursuiter: ${name}`,
@@ -101,13 +121,13 @@ export function buildReturnPhotoDm(
   const lines = [
     `${name} 老师你好呀！🐾`,
     ev
-      ? `这里是在【${ev}】给你拍的 ${photoCount} 张毛片返图，请查收～`
-      : `这里有给你拍的 ${photoCount} 张毛片返图，请查收～`,
+      ? `【${ev}】这次给你发来 ${photoCount} 张照片，请查收～`
+      : `这次给你发来 ${photoCount} 张照片，请查收～`,
     '发动态前请和所有出镜者确认。需要署名时可以复制下面这行。',
     [
       `🐾 出镜：${name}`,
       group.maker.trim() ? `🧵 装师：${group.maker.trim()}` : '',
-      photog ? `📸 摄影/后期：${photog}` : '',
+      photog ? `📸 摄影：${photog}` : '',
     ]
       .filter(Boolean)
       .join(' ｜ '),

@@ -6,6 +6,14 @@ const validCode = /^[A-HJ-NP-Z]{2}[2-9]{2}$/
 
 export type FieldEntry = { code: string, name: string, permission: 'ask' | 'private' | 'public' }
 
+/** Display in the operator's workspace only. Keep names in credits and messages separate. */
+export function fieldLabel(group: Pick<FursuiterGroup, 'name' | 'fieldCode'>): string {
+  const name = group.name.trim()
+  return group.fieldCode && group.fieldCode !== name
+    ? name ? `${name} · ${group.fieldCode}` : group.fieldCode
+    : name
+}
+
 export function nextFieldCode(groups: FursuiterGroup[], seed = Math.random()) {
   const used = new Set(groups.map(g => g.fieldCode))
   const size = letters.length ** 2 * digits.length ** 2

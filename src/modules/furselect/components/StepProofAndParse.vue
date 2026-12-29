@@ -17,6 +17,7 @@ import { DEMO_SAMPLE_REPLY_EN, DEMO_SAMPLE_REPLY_ZH } from '../demoData'
 import type { FurSelectStore } from '../composables/useFurSelect'
 import type { PhotoItem } from '../types'
 import { useLocale } from '../../../i18n'
+import { fieldLabel } from '../core/fieldRoster'
 
 const props = defineProps<{
   store: FurSelectStore
@@ -79,7 +80,7 @@ function requestRenumber() {
             @click="store.setActiveGroup(g.id)"
           >
             <span class="w-2 h-2 rounded-full" :style="{ backgroundColor: g.color }" />
-            {{ g.name }} ({{ store.groupPhotoCounts.value[g.id] ?? 0 }})
+            {{ fieldLabel(g) }} ({{ store.groupPhotoCounts.value[g.id] ?? 0 }})
           </button>
         </div>
 
@@ -154,7 +155,7 @@ function requestRenumber() {
             <h2 class="text-lg font-bold text-stone-900">
               {{
                 store.activeGroup.value
-                  ? t(`粘贴「${store.activeGroup.value.name}」的 QQ / 微信选片回复`, `Paste Reply from "${store.activeGroup.value.name}"`)
+                  ? t(`粘贴「${fieldLabel(store.activeGroup.value)}」的 QQ / 微信选片回复`, `Paste Reply from "${fieldLabel(store.activeGroup.value)}"`)
                   : t('粘贴毛毛的 QQ / 微信选片回复', 'Paste Fursuiter Selection Reply')
               }}
             </h2>
