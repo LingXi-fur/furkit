@@ -81,7 +81,7 @@ const VIEW_LABELS: Record<AppView, string> = {
 
 function readHashView(): AppView {
   if (typeof window === 'undefined') return 'home'
-  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase() as AppView
+  const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase() as AppView
   if (VALID_VIEWS.includes(hash)) return hash
   return 'home'
 }

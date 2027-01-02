@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   analyzeFursonaContrast,
   buildMakerSwatchListText,
+  decodeStudioPaletteToken,
   extractDominantColorsFromRgba,
   findNearestFurSwatches,
   hexToRgb,
@@ -96,5 +97,34 @@ describe('FurPalette colorMatch (CIE Lab 毛料色号匹配 / 主色提取 / 对
     expect(textZh).toContain('白茶狐')
     expect(textZh).toContain('冰蓝')
     expect(textZh).toContain('匹配度')
+  })
+
+  it('decodes Fursona Studio handoff tokens cleanly for matching and heterochromia eyes', () => {
+    const toTok = (obj: unknown) => {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj))
+      let bin = ''
+      for (const b of bytes) bin += String.fromCharCode(b)
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    }
+
+    const sameEye = decodeStudioPaletteToken(
+      toTok({ n: '凌浠', c: ['#40c6c6', '#fff7ef', '#1273dd', '#1273dd', '#f37d9f'] }),
+    )
+    expect(sameEye).not.toBeNull()
+    expect(sameEye!.name).toBe('凌浠')
+    expect(sameEye!.slots).toHaveLength(4)
+    expect(sameEye!.slots[0].hex).toBe('#40C6C6')
+    expect(sameEye!.slots[3].hex).toBe('#1273DD')
+
+    const hetero = decodeStudioPaletteToken(
+      toTok({ n: '初雪', c: ['#cbd7e3', '#fefbff', '#0d789e', '#8972c6', '#85aadb'] }),
+    )
+    expect(hetero).not.toBeNull()
+    expect(hetero!.slots).toHaveLength(5)
+    expect(hetero!.slots[3].hex).toBe('#0D789E')
+    expect(hetero!.slots[4].hex).toBe('#8972C6')
+
+    expect(decodeStudioPaletteToken('broken!!!')).toBeNull()
+    expect(decodeStudioPaletteToken(toTok({ c: ['#111111', 'bad', '#333333', '#444444', '#555555'] }))).toBeNull()
   })
 })

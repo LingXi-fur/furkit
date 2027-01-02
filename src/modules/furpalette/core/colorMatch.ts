@@ -288,3 +288,49 @@ export function buildMakerSwatchListText(
     '(Generated locally by FurKit)',
   ].join('\n')
 }
+
+export interface StudioPaletteImport {
+  name: string
+  slots: Array<{ hex: string; roleZh: string; roleEn: string }>
+}
+
+/**
+ * Decode a Fursona Studio handoff token (`#furpalette?studio=<base64url>`) into clean FurPalette swatch slots.
+ */
+export function decodeStudioPaletteToken(token: string): StudioPaletteImport | null {
+  try {
+    if (!token || token.length > 1024) return null
+    const padded = token.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (token.length % 4)) % 4)
+    const bin = atob(padded)
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    const obj = JSON.parse(new TextDecoder().decode(bytes))
+    if (!Array.isArray(obj?.c) || obj.c.length !== 5) return null
+    if (!obj.c.every((v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v))) return null
+    const [p, s, l, r, a] = obj.c.map((h: string) => h.toUpperCase()) as [
+      string,
+      string,
+      string,
+      string,
+      string,
+    ]
+    const name =
+      typeof obj.n === 'string'
+        ? obj.n.replace(/[<>&"'\u0000-\u001f]/g, '').trim().slice(0, 14)
+        : ''
+    const slots: Array<{ hex: string; roleZh: string; roleEn: string }> = [
+      { hex: p, roleZh: '主毛色（头/身）', roleEn: 'Primary Fur' },
+      { hex: s, roleZh: '副毛 / 腹毛 / 脸颊', roleEn: 'Secondary / Trim' },
+      { hex: a, roleZh: '配饰 / 内耳 / 肉垫', roleEn: 'Accent / Inner Ear' },
+    ]
+    if (l === r) {
+      slots.push({ hex: l, roleZh: '瞳色（眼片参考）', roleEn: 'Eye Color' })
+    } else {
+      slots.push({ hex: l, roleZh: '左眼（异瞳参考）', roleEn: 'Left Eye' })
+      slots.push({ hex: r, roleZh: '右眼（异瞳参考）', roleEn: 'Right Eye' })
+    }
+    return { name, slots }
+  } catch {
+    return null
+  }
+}

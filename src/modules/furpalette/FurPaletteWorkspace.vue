@@ -17,6 +17,7 @@ import { useLocale } from '../../i18n'
 import {
   analyzeFursonaContrast,
   buildMakerSwatchListText,
+  decodeStudioPaletteToken,
   extractDominantColorsFromRgba,
   findNearestFurSwatches,
   normalizeHex,
@@ -28,12 +29,25 @@ import { renderFurSwatchCardCanvas } from './core/swatchCardRenderer'
 
 const { t, isZh } = useLocale()
 
-const characterName = ref('白茶狐 · Fursuit 毛料选色')
+function loadStudioPaletteFromUrl() {
+  if (typeof window === 'undefined') return null
+  const combined = `${window.location.hash}&${window.location.search}`
+  const m = combined.match(/studio=([A-Za-z0-9_-]+)/)
+  return m?.[1] ? decodeStudioPaletteToken(m[1]) : null
+}
+
+const studioImport = loadStudioPaletteFromUrl()
+
+const characterName = ref(
+  studioImport?.name
+    ? `${studioImport.name} · Fursuit 毛料选色`
+    : '白茶狐 · Fursuit 毛料选色',
+)
 const imageUrl = ref<string | null>(null)
 const isDemoImg = ref(false)
 const imageElRef = ref<HTMLImageElement | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
-const manualHex = ref('#AEDBF5')
+const manualHex = ref(studioImport?.slots[0]?.hex ?? '#AEDBF5')
 const copiedList = ref(false)
 const libraryQuery = ref('')
 const libraryFamily = ref<'all' | FurColorFamily>('all')
@@ -50,12 +64,16 @@ function createSlot(hex: string, roleLabel: string): FurPaletteSlot {
   }
 }
 
-const slots = ref<FurPaletteSlot[]>([
-  createSlot('#F5F6FA', '主毛色（头/身）'),
-  createSlot('#AEDBF5', '冰蓝花纹 / 围巾'),
-  createSlot('#3E424A', '耳尖 / 爪尖深色'),
-  createSlot('#F4B8CA', '内耳 / 肉垫粉'),
-])
+const slots = ref<FurPaletteSlot[]>(
+  studioImport
+    ? studioImport.slots.map((s) => createSlot(s.hex, isZh.value ? s.roleZh : s.roleEn))
+    : [
+        createSlot('#F5F6FA', '主毛色（头/身）'),
+        createSlot('#AEDBF5', '冰蓝花纹 / 围巾'),
+        createSlot('#3E424A', '耳尖 / 爪尖深色'),
+        createSlot('#F4B8CA', '内耳 / 肉垫粉'),
+      ],
+)
 
 const roleSuggestionsZh = ['主毛色', '副色/腹毛', '花纹点缀', '耳尖/尾尖', '内耳/肉垫', '毛发/鬃毛']
 
